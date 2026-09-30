@@ -966,7 +966,8 @@ function seedDB() {
 
   // ==================== USUARIOS DEMO (34 perfiles entrelazados) ====================
   // Dueños (12) ———
-  add(mk('u_o_antonia', 'Antonia Vega', 'antonia.vega@mail.cl', '+56 9 6123 8890', 'owner', {
+  add(mk('u_o_antonia', 'Antonia Vega', '1', '+56 9 6123 8890', 'owner', {
+    pass: '1',
     photo: AV('women/44'), lat: -33.4310, lng: -70.6130,
     bio: 'Bruno es un bulldog francés con mucha personalidad. Busco paseos en las tardes por el barrio.',
     dist: { 5: 9, 4: 1, 3: 0, 2: 0, 1: 0 },
@@ -1095,7 +1096,8 @@ function seedDB() {
   }));
 
   // Paseadores (14) ———
-  add(mk('u_w_diego', 'Diego Ramírez', 'diego.ramirez@mail.cl', '+56 9 7345 2233', 'walker', {
+  add(mk('u_w_diego', 'Diego Ramírez', '2', '+56 9 7345 2233', 'walker', {
+    pass: '1',
     photo: AV('men/75'), rut: '18.456.789-K', online: true, lat: -33.4290, lng: -70.6110,
     bio: 'Paseador certificado en manejo de grupos. Trabajo con correa y arnés, siempre con agua fresca.',
     rate: 6000,
@@ -1208,7 +1210,8 @@ function seedDB() {
   }));
 
   // Pet sitters (8) ———
-  add(mk('u_s_paula', 'Paula Méndez', 'paula.mendez@mail.cl', '+56 9 7789 7676', 'sitter', {
+  add(mk('u_s_paula', 'Paula Méndez', '3', '+56 9 7789 7676', 'sitter', {
+    pass: '1',
     photo: AV('women/57'), rut: '16.555.444-2', lat: -33.4330, lng: -70.6130,
     bio: 'Cuido perros en mi casa como si fueran míos. Patio grande y compañía todo el día. Soy Paula, trabajo desde casa y me dedico 100% al cuidado de tus mascotas.',
     extra: '8 años de experiencia · $22.000/día',
