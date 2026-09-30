@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://wauuf-web.workers.dev/sitemap.xml

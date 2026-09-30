@@ -1,0 +1,13 @@
+name = "wauuf-web"
+main = "src/index.js"
+compatibility_date = "2026-07-09"
+
+[[rules]]
+type = "Text"
+globs = ["**/*.html", "**/*.svg", "**/*.txt", "**/*.xml"]
+fallthrough = true
+
+[[rules]]
+type = "Data"
+globs = ["**/*.jpg", "**/*.jpeg"]
+fallthrough = true

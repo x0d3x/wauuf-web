@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="es" style="scroll-behavior: smooth;">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wauuf | Paseadores de Perros Verificados en Chile</title>
+<meta name="description" content="Wauuf conecta dueños con paseadores de perros verificados: seguimiento GPS en vivo, pago seguro y rating. Paseos desde $5.000 la hora en Santiago, Chile.">
+<meta name="keywords" content="paseador de perros, paseo de perros chile, paseadores verificados, app paseo perros, pet sitter chile, cuidado de mascotas santiago">
+<meta name="author" content="Wauuf">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#FF7A1A">
+<link rel="canonical" href="https://wauuf-web.workers.dev/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Wauuf">
+<meta property="og:locale" content="es_CL">
+<meta property="og:url" content="https://wauuf-web.workers.dev/">
+<meta property="og:title" content="Wauuf | Paseadores de Perros Verificados">
+<meta property="og:description" content="Seguimiento en vivo, paseadores verificados y pago seguro. Paseos desde $5.000 la hora.">
+<meta property="og:image" content="https://images.unsplash.com/photo-1543466835-00a7907e9de1?auto=format&fit=crop&w=1200&q=80">
+<meta property="og:image:alt" content="Perro feliz paseando con Wauuf">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Wauuf | Paseadores de Perros Verificados">
+<meta name="twitter:description" content="Seguimiento en vivo, paseadores verificados y pago seguro. Desde $5.000 la hora.">
+<meta name="twitter:image" content="https://images.unsplash.com/photo-1543466835-00a7907e9de1?auto=format&fit=crop&w=1200&q=80">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="alternate icon" href="/favicon.ico">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@graph":[
+{"@type":"Organization","@id":"https://wauuf-web.workers.dev/#org","name":"Wauuf","url":"https://wauuf-web.workers.dev/","logo":"https://wauuf-web.workers.dev/favicon.svg","description":"Marketplace de paseadores de perros verificados en Chile."},
+{"@type":"WebSite","url":"https://wauuf-web.workers.dev/","name":"Wauuf","inLanguage":"es-CL"},
+{"@type":"ProfessionalService","name":"Wauuf — Paseo de perros","url":"https://wauuf-web.workers.dev/","areaServed":{"@type":"Country","name":"Chile"},"priceRange":"$5000-$6000 CLP/hora",
+"hasOfferCatalog":{"@type":"OfferCatalog","name":"Servicios","itemListElement":[
+{"@type":"Offer","itemOffered":{"@type":"Service","name":"Paseo de perros por hora"}},
+{"@type":"Offer","itemOffered":{"@type":"Service","name":"Pet sitting y hospedaje"}}]}}]}
+</script>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script>
+tailwind.config = { theme: { extend: {
+  colors: { wauuf:'#FF7A1A', wauufdark:'#E5640A', crema:'#FFF6EC', tinta:'#2E1E12', sol:'#FFC531', teal:'#2EC4B6' },
+  fontFamily: { display:['Fredoka','sans-serif'], body:['Nunito','sans-serif'] }
+}}};
+</script>
+<style>
+  body{ background:#FFF6EC; color:#2E1E12; overflow-x:hidden; }
+  ::selection{ background:#FF7A1A; color:#fff; }
+  .chunky{ border:3px solid #2E1E12; box-shadow:6px 6px 0 #2E1E12; }
+  .btn-chunky{ border:3px solid #2E1E12; box-shadow:5px 5px 0 #2E1E12; transition:transform .12s, box-shadow .12s; }
+  .btn-chunky:hover{ transform:translate(2px,2px); box-shadow:3px 3px 0 #2E1E12; }
+  .btn-chunky:active{ transform:translate(5px,5px); box-shadow:0 0 0 #2E1E12; }
+  .paw-bg{ background-image:radial-gradient(rgba(46,30,18,.07) 3px, transparent 3px); background-size:34px 34px; }
+  .reveal{ opacity:0; transform:translateY(26px); transition:opacity .7s, transform .7s; }
+  .reveal.active{ opacity:1; transform:none; }
+  @keyframes wag{ 0%,100%{transform:rotate(-8deg)} 50%{transform:rotate(8deg)} }
+  .wag{ display:inline-block; animation:wag 2.4s ease-in-out infinite; transform-origin:bottom center; }
+  @keyframes floaty{ 0%,100%{transform:translateY(0)} 50%{transform:translateY(-12px)} }
+  .floaty{ animation:floaty 5s ease-in-out infinite; }
+  .icon{ display:inline-block; vertical-align:middle; }
+</style>
+</head>
+<body class="font-body antialiased">
+
+<!-- NAV -->
+<nav class="fixed top-0 left-0 right-0 z-50 bg-crema/95 backdrop-blur border-b-[3px] border-tinta">
+  <div class="max-w-6xl mx-auto flex justify-between items-center px-5 py-3">
+    <a href="#top" class="flex items-center gap-2">
+      <span class="text-wauuf" data-ic="paw" data-icc="w-8 h-8"></span>
+      <span class="font-display font-bold text-3xl tracking-wide">wauuf</span>
+    </a>
+    <div class="hidden md:flex items-center gap-7 font-bold">
+      <a href="#como-funciona" class="hover:text-wauuf">Cómo funciona</a>
+      <a href="#tarifas" class="hover:text-wauuf">Tarifas</a>
+      <a href="#seguridad" class="hover:text-wauuf">Seguridad</a>
+      <a href="#legal" class="hover:text-wauuf">Legal</a>
+    </div>
+    <a href="/app" class="btn-chunky bg-wauuf text-white font-extrabold px-5 py-2 rounded-2xl">Entrar a la app</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<header id="top" class="paw-bg pt-32 pb-20 md:pt-40">
+  <div class="max-w-6xl mx-auto px-5 grid md:grid-cols-2 gap-12 items-center">
+    <div>
+      <span class="inline-block chunky bg-sol font-extrabold text-sm px-4 py-2 rounded-full -rotate-2">NUEVO EN CHILE</span>
+      <h1 class="font-display font-semibold text-5xl md:text-7xl leading-[1.02] mt-6">
+        El paseo de tu perro, <span class="text-wauuf">en buenas manos</span><span class="wag inline-block text-wauuf" data-ic="paw" data-icc="w-12 h-12"></span>
+      </h1>
+      <p class="mt-5 text-xl font-semibold text-tinta/80 max-w-lg">
+        <strong>Paseadores</strong> y <strong>pet sitters verificados</strong> cerca de ti, con <strong>seguimiento en vivo</strong> y <strong>pago seguro</strong>. Tú tranquilo, tu perro feliz.
+      </p>
+      <div class="mt-8 grid sm:grid-cols-3 gap-3 max-w-2xl">
+        <a href="/app?rol=dueno" class="btn-chunky bg-teal text-white rounded-2xl px-4 py-4 flex items-center gap-3 text-left">
+          <span class="w-11 h-11 shrink-0 rounded-xl bg-white/25 border-2 border-white/40 flex items-center justify-center" data-ic="home" data-icc="w-6 h-6"></span>
+          <span><span class="font-display font-semibold text-xl leading-tight">Busco Paseador</span></span>
+        </a>
+        <a href="/app?rol=paseador" class="btn-chunky bg-wauuf text-white rounded-2xl px-4 py-4 flex items-center gap-3 text-left">
+          <span class="w-11 h-11 shrink-0 rounded-xl bg-white/25 border-2 border-white/40 flex items-center justify-center" data-ic="paw" data-icc="w-6 h-6"></span>
+          <span><span class="font-display font-semibold text-xl leading-tight">Soy paseador</span></span>
+        </a>
+        <a href="/app?rol=petsitter" class="btn-chunky bg-sol text-tinta rounded-2xl px-4 py-4 flex items-center gap-3 text-left">
+          <span class="w-11 h-11 shrink-0 rounded-xl bg-tinta/10 border-2 border-tinta/20 flex items-center justify-center" data-ic="heart" data-icc="w-6 h-6"></span>
+          <span><span class="block text-xs font-bold opacity-70">Regístrate como</span><span class="block font-display font-semibold text-xl leading-tight">Pet sitter</span></span>
+        </a>
+      </div>
+      <div class="mt-8 flex flex-wrap gap-3 font-bold text-sm">
+        <span class="chunky bg-white px-4 py-2 rounded-full flex items-center gap-2"><span class="text-wauuf" data-ic="wallet" data-icc="w-5 h-5"></span> Desde $5.000/hora</span>
+        <span class="chunky bg-white px-4 py-2 rounded-full flex items-center gap-2"><span class="text-teal" data-ic="check" data-icc="w-5 h-5"></span> Verificados</span>
+        <span class="chunky bg-white px-4 py-2 rounded-full flex items-center gap-2"><span class="text-wauuf" data-ic="pin" data-icc="w-5 h-5"></span> GPS en vivo</span>
+      </div>
+    </div>
+    <div class="relative">
+      <div class="chunky rounded-[2rem] rotate-2 bg-white p-3 relative">
+        <span aria-hidden="true" class="absolute -top-3 left-10 w-24 h-7 bg-sol/80 border-2 border-tinta/20 -rotate-6 rounded-sm z-10"></span>
+        <span aria-hidden="true" class="absolute -top-3 right-10 w-24 h-7 bg-teal/70 border-2 border-tinta/20 rotate-6 rounded-sm z-10"></span>
+        <div id="heroSlider" class="relative rounded-[1.5rem] overflow-hidden h-96 bg-crema"></div>
+        <div id="heroDots" class="flex justify-center items-center gap-2 pt-3"></div>
+      </div>
+      <div class="floaty chunky absolute -top-5 -right-3 bg-sol rounded-2xl px-5 py-3 rotate-3" style="animation-delay:1.2s">
+        <div class="font-display font-semibold text-2xl">★ 4.9</div>
+        <div class="text-xs font-bold">2.300+ reseñas</div>
+      </div>
+      <div class="floaty chunky absolute -bottom-4 -left-2 bg-teal text-white rounded-2xl px-4 py-2 -rotate-2 flex items-center gap-2" style="animation-delay:.6s">
+        <span data-ic="home" data-icc="w-6 h-6"></span>
+        <div class="text-xs font-extrabold leading-tight">Pet sitter en casa<br><span class="opacity-80">verificado ✓</span></div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- CÓMO FUNCIONA -->
+<section id="como-funciona" class="py-20 bg-white border-y-[3px] border-tinta">
+  <div class="max-w-6xl mx-auto px-5">
+    <div class="text-center reveal">
+      <h2 class="font-display font-semibold text-4xl md:text-6xl">Así de fácil</h2>
+      <p class="mt-3 text-lg font-semibold text-tinta/70">Tres pasos y tu perro ya está paseando.</p>
+    </div>
+    <div class="grid md:grid-cols-3 gap-6 mt-12">
+      <div class="reveal chunky rounded-3xl p-7 bg-crema -rotate-1">
+        <div class="font-display font-semibold text-4xl text-white bg-wauuf w-14 h-14 rounded-2xl flex items-center justify-center chunky">1</div>
+        <h3 class="font-display font-semibold text-2xl mt-3">Busca cerca tuyo</h3>
+        <p class="mt-2 font-semibold text-tinta/70">Mira en el mapa los paseadores verificados disponibles en tu zona, con su tarifa, rating y reseñas.</p>
+      </div>
+      <div class="reveal chunky rounded-3xl p-7 bg-crema rotate-1">
+        <div class="font-display font-semibold text-4xl text-white bg-wauuf w-14 h-14 rounded-2xl flex items-center justify-center chunky">2</div>
+        <h3 class="font-display font-semibold text-2xl mt-3">Reserva y sigue en vivo</h3>
+        <p class="mt-2 font-semibold text-tinta/70">Agenda el paseo, paga seguro en la app y mira la ruta de tu perro en tiempo real, con fotos.</p>
+      </div>
+      <div class="reveal chunky rounded-3xl p-7 bg-crema -rotate-1">
+        <div class="font-display font-semibold text-4xl text-white bg-wauuf w-14 h-14 rounded-2xl flex items-center justify-center chunky">3</div>
+        <h3 class="font-display font-semibold text-2xl mt-3">Califica y repite</h3>
+        <p class="mt-2 font-semibold text-tinta/70">Recibe el resumen del paseo (ruta, distancia, fotos) y califica. El pago se libera solo al completar.</p>
+      </div>
+    </div>
+    <div class="text-center mt-10 reveal">
+      <a href="/app" class="btn-chunky inline-block bg-wauuf text-white font-extrabold px-8 py-4 rounded-2xl text-lg">Probar la app →</a>
+    </div>
+  </div>
+</section>
+<!-- RADIO DE BÚSQUEDA -->
+<section class="py-20 paw-bg">
+  <div class="max-w-6xl mx-auto px-5 grid md:grid-cols-2 gap-12 items-center">
+    <div class="reveal chunky rounded-[2rem] overflow-hidden bg-white p-3 -rotate-1">
+      <img src="https://images.unsplash.com/photo-1548199973-03cce0bbc87b?auto=format&fit=crop&w=900&q=80"
+           alt="Perros corriendo felices en un paseo grupal" class="rounded-[1.5rem] w-full h-80 object-cover" loading="lazy" decoding="async">
+    </div>
+    <div class="reveal">
+      <h2 class="font-display font-semibold text-4xl md:text-5xl">Descubre quién está <span class="text-wauuf">cerca</span></h2>
+      <p class="mt-4 text-lg font-semibold text-tinta/70">Ajusta el radio de búsqueda (1 a 10 km) y ve en el mapa:</p>
+      <ul class="mt-5 space-y-3 font-bold">
+        <li class="chunky bg-white rounded-2xl px-5 py-3 flex items-center gap-3"><span class="text-wauuf" data-ic="paw" data-icc="w-6 h-6"></span> <span><strong>Paseadores disponibles</strong> — si eres dueño</span></li>
+        <li class="chunky bg-white rounded-2xl px-5 py-3 flex items-center gap-3"><span class="text-teal" data-ic="home" data-icc="w-6 h-6"></span> <span><strong>Dueños buscando paseo</strong> — si eres paseador</span></li>
+      </ul>
+      <p class="mt-4 font-semibold text-tinta/70">Solo ves la zona aproximada hasta confirmar la reserva. Tu dirección exacta siempre está protegida.</p>
+    </div>
+  </div>
+</section>
+
+<!-- TARIFAS -->
+<section id="tarifas" class="py-20 bg-tinta text-crema border-y-[3px] border-tinta">
+  <div class="max-w-6xl mx-auto px-5">
+    <div class="text-center reveal">
+      <h2 class="font-display font-semibold text-4xl md:text-6xl">Tarifas claras, <span class="text-sol">sin sorpresas</span></h2>
+      <p class="mt-3 text-lg font-semibold text-crema/70">Cada paseador define su tarifa por hora (entre $5.000 y $15.000). Elige la duración y paga lo que ves.</p>
+    </div>
+    <div class="grid md:grid-cols-3 gap-6 mt-12">
+      <div class="reveal rounded-3xl p-8 bg-crema text-tinta chunky rotate-1">
+        <div class="font-display font-semibold text-xl">Paseo express</div>
+        <div class="font-display font-semibold text-5xl mt-2"><span class="text-2xl align-middle">Desde</span> $2.500</div>
+        <div class="font-bold text-tinta/60 mt-1">30 minutos</div>
+        <ul class="mt-4 space-y-2 font-semibold text-sm"><li class="flex gap-2 items-start"><span class="text-teal shrink-0" data-ic="check" data-icc="w-5 h-5"></span><span>Ideal para una vuelta rápida</span></li><li class="flex gap-2 items-start"><span class="text-teal shrink-0" data-ic="check" data-icc="w-5 h-5"></span><span>Seguimiento en vivo</span></li><li class="flex gap-2 items-start"><span class="text-teal shrink-0" data-ic="check" data-icc="w-5 h-5"></span><span>Fotos del paseo</span></li></ul>
+      </div>
+      <div class="reveal rounded-3xl p-8 bg-wauuf text-white chunky -rotate-1 relative">
+        <span class="absolute -top-4 left-1/2 -translate-x-1/2 bg-sol text-tinta font-extrabold text-xs px-4 py-1 rounded-full border-[3px] border-tinta">EL FAVORITO</span>
+        <div class="font-display font-semibold text-xl">Paseo clásico</div>
+        <div class="font-display font-semibold text-5xl mt-2"><span class="text-2xl align-middle">Desde</span> $5.000</div>
+        <div class="font-bold text-white/70 mt-1">60 minutos</div>
+        <ul class="mt-4 space-y-2 font-semibold text-sm"><li class="flex gap-2 items-start"><span class="text-teal shrink-0" data-ic="check" data-icc="w-5 h-5"></span><span>Ejercicio completo</span></li><li class="flex gap-2 items-start"><span class="text-teal shrink-0" data-ic="check" data-icc="w-5 h-5"></span><span>Seguimiento en vivo</span></li><li class="flex gap-2 items-start"><span class="text-teal shrink-0" data-ic="check" data-icc="w-5 h-5"></span><span>Resumen con ruta y distancia</span></li></ul>
+      </div>
+      <div class="reveal rounded-3xl p-8 bg-crema text-tinta chunky rotate-1">
+        <div class="font-display font-semibold text-xl">Paseo aventura</div>
+        <div class="font-display font-semibold text-5xl mt-2"><span class="text-2xl align-middle">Desde</span> $7.500</div>
+        <div class="font-bold text-tinta/60 mt-1">90 minutos</div>
+        <ul class="mt-4 space-y-2 font-semibold text-sm"><li class="flex gap-2 items-start"><span class="text-teal shrink-0" data-ic="check" data-icc="w-5 h-5"></span><span>Para perros con mucha energía</span></li><li class="flex gap-2 items-start"><span class="text-teal shrink-0" data-ic="check" data-icc="w-5 h-5"></span><span>Seguimiento en vivo</span></li><li class="flex gap-2 items-start"><span class="text-teal shrink-0" data-ic="check" data-icc="w-5 h-5"></span><span>Fotos y videos</span></li></ul>
+      </div>
+    </div>
+    <p class="text-center mt-8 font-semibold text-crema/60 reveal">El pago se retiene antes del paseo y se libera al terminar, o automáticamente en 24 horas si no hay reclamos. Si algo sale mal, te devolvemos tu plata.</p>
+  </div>
+</section>
+
+<!-- SEGURIDAD -->
+<section id="seguridad" class="py-20">
+  <div class="max-w-6xl mx-auto px-5">
+    <div class="text-center reveal">
+      <h2 class="font-display font-semibold text-4xl md:text-6xl">Seguridad de <span class="text-wauuf">nivel guau</span></h2>
+      <p class="mt-3 text-lg font-semibold text-tinta/70">Porque tu perro es familia.</p>
+    </div>
+    <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-6 mt-12">
+      <div class="reveal chunky rounded-3xl p-6 bg-white"><div class="text-teal" data-ic="shield" data-icc="w-10 h-10"></div><h3 class="font-display font-semibold text-xl mt-3">Verificación real</h3><p class="mt-2 font-semibold text-tinta/70 text-sm">RUT, identidad y antecedentes revisados en cada paseador.</p></div>
+      <div class="reveal chunky rounded-3xl p-6 bg-white"><div class="text-wauuf" data-ic="pin" data-icc="w-10 h-10"></div><h3 class="font-display font-semibold text-xl mt-3">GPS en vivo</h3><p class="mt-2 font-semibold text-tinta/70 text-sm">Mira la ruta segundo a segundo y recibe alertas si sale de la zona.</p></div>
+      <div class="reveal chunky rounded-3xl p-6 bg-white"><div class="text-red-500" data-ic="alert" data-icc="w-10 h-10"></div><h3 class="font-display font-semibold text-xl mt-3">Botón de pánico</h3><p class="mt-2 font-semibold text-tinta/70 text-sm">Dueño y paseador tienen ayuda inmediata con un toque.</p></div>
+      <div class="reveal chunky rounded-3xl p-6 bg-white"><div class="text-sol" data-ic="check" data-icc="w-10 h-10"></div><h3 class="font-display font-semibold text-xl mt-3">Reseñas verificadas</h3><p class="mt-2 font-semibold text-tinta/70 text-sm">Solo quienes completaron un paseo pueden calificar, en ambas direcciones.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ROLES -->
+<section class="py-20 bg-white border-y-[3px] border-tinta">
+  <div class="max-w-6xl mx-auto px-5">
+    <div class="text-center reveal"><h2 class="font-display font-semibold text-4xl md:text-6xl">Hay un lugar para ti</h2></div>
+    <div class="grid md:grid-cols-3 gap-6 mt-12">
+      <div class="reveal chunky rounded-3xl p-8 bg-crema text-center">
+        <div class="flex justify-center text-teal" data-ic="home" data-icc="w-14 h-14"></div><h3 class="font-display font-semibold text-2xl mt-4">Dueño</h3>
+        <p class="mt-2 font-semibold text-tinta/70">Encuentra paseadores y pet sitters verificados cerca, sigue el paseo en vivo y paga seguro.</p>
+        <a href="/app?rol=dueno" class="btn-chunky inline-block mt-5 bg-tinta text-white font-extrabold px-6 py-3 rounded-2xl">Busco Paseador</a>
+      </div>
+      <div class="reveal chunky rounded-3xl p-8 bg-crema text-center">
+        <div class="flex justify-center text-wauuf" data-ic="paw" data-icc="w-14 h-14"></div><h3 class="font-display font-semibold text-2xl mt-4">Paseador</h3>
+        <p class="mt-2 font-semibold text-tinta/70">Recibe clientes cerca tuyo, cobra asegurado y construye tu reputación. Gana hasta $4.800 por hora.</p>
+        <a href="/app?rol=paseador" class="btn-chunky inline-block mt-5 bg-wauuf text-white font-extrabold px-6 py-3 rounded-2xl">Soy paseador</a>
+      </div>
+      <div class="reveal chunky rounded-3xl p-8 bg-crema text-center">
+        <div class="flex justify-center text-wauuf" data-ic="heart" data-icc="w-14 h-14"></div><h3 class="font-display font-semibold text-2xl mt-4">Pet sitter</h3>
+        <p class="mt-2 font-semibold text-tinta/70">Hospedaje y cuidado en tu casa o local. Define tus tarifas por hora, día o semana y qué incluye tu servicio.</p>
+        <a href="/app?rol=petsitter" class="btn-chunky inline-block mt-5 bg-sol font-extrabold px-6 py-3 rounded-2xl">Regístrate como Pet sitter</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TESTIMONIOS -->
+<section class="py-20 paw-bg">
+  <div class="max-w-6xl mx-auto px-5">
+    <div class="text-center reveal"><h2 class="font-display font-semibold text-4xl md:text-6xl">Colas que se mueven</h2></div>
+    <div class="grid md:grid-cols-3 gap-6 mt-12">
+      <div class="reveal chunky rounded-3xl p-7 bg-white -rotate-1"><div class="text-sol text-2xl">★★★★★</div><p class="mt-3 font-semibold italic">"Veo a la Luna paseando desde la oficina. La ruta en vivo me da una tranquilidad que no tiene precio."</p><div class="mt-4 font-extrabold">Carla M. <span class="font-semibold text-tinta/50">· dueña de Luna</span></div></div>
+      <div class="reveal chunky rounded-3xl p-7 bg-white rotate-1"><div class="text-sol text-2xl">★★★★★</div><p class="mt-3 font-semibold italic">"Pasé de 3 a 12 paseos semanales. El pago llega solo y los clientes me eligen por mi rating."</p><div class="mt-4 font-extrabold">Diego R. <span class="font-semibold text-tinta/50">· paseador verificado</span></div></div>
+      <div class="reveal chunky rounded-3xl p-7 bg-white -rotate-1"><div class="text-sol text-2xl">★★★★★</div><p class="mt-3 font-semibold italic">"Mi perro es reactivo con otros perros y la ficha de cuidados hizo que el paseador supiera todo antes de salir."</p><div class="mt-4 font-extrabold">Javiera P. <span class="font-semibold text-tinta/50">· dueña de Thor</span></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section class="py-20 bg-white border-y-[3px] border-tinta">
+  <div class="max-w-3xl mx-auto px-5">
+    <div class="text-center reveal"><h2 class="font-display font-semibold text-4xl md:text-5xl">Preguntas frecuentes</h2></div>
+    <div class="mt-10 space-y-4">
+      <details class="reveal chunky rounded-2xl bg-crema px-6 py-4 font-semibold"><summary class="font-extrabold cursor-pointer">¿Cómo sé que el paseador es confiable?</summary><p class="mt-2 text-tinta/70">Todos pasan por verificación de identidad y antecedentes. Además ves su rating, reseñas y experiencia antes de reservar.</p></details>
+      <details class="reveal chunky rounded-2xl bg-crema px-6 py-4 font-semibold"><summary class="font-extrabold cursor-pointer">¿Qué pasa si llueve o el paseador cancela?</summary><p class="mt-2 text-tinta/70">Te avisamos al tiro y te devolvemos el 100% o te reasignamos otro paseador verificado cerca tuyo.</p></details>
+      <details class="reveal chunky rounded-2xl bg-crema px-6 py-4 font-semibold"><summary class="font-extrabold cursor-pointer">¿Cómo funciona el pago?</summary><p class="mt-2 text-tinta/70">Pagas en la app al reservar. La plata queda retenida y se libera al paseador solo cuando el paseo termina con check-out.</p></details>
+      <details class="reveal chunky rounded-2xl bg-crema px-6 py-4 font-semibold"><summary class="font-extrabold cursor-pointer">¿Mi dirección está segura?</summary><p class="mt-2 text-tinta/70">En el mapa solo se muestra tu zona aproximada. Tu dirección exacta se revela únicamente al paseador confirmado.</p></details>
+    </div>
+  </div>
+</section>
+
+<!-- LEGAL -->
+<section id="legal" class="py-20 paw-bg">
+  <div class="max-w-6xl mx-auto px-5">
+    <div class="text-center reveal">
+      <h2 class="font-display font-semibold text-4xl md:text-6xl">Legal, <span class="text-wauuf">claro y en regla</span></h2>
+      <p class="mt-3 text-lg font-semibold text-tinta/70">Las reglas del juego, sin letra chica.</p>
+    </div>
+    <div class="grid md:grid-cols-3 gap-6 mt-12">
+      <div class="reveal chunky rounded-3xl p-6 bg-white">
+        <div class="text-wauuf" data-ic="shield" data-icc="w-10 h-10"></div>
+        <h3 class="font-display font-semibold text-xl mt-3">Términos y condiciones</h3>
+        <p class="mt-2 font-semibold text-tinta/70 text-sm">Cómo funciona la intermediación, verificación de prestadores, pagos con retención y reglas de conducta.</p>
+        <a href="/app#legal-terms" class="btn-chunky inline-block mt-4 bg-tinta text-white text-sm font-extrabold px-5 py-2 rounded-xl">Leer términos</a>
+      </div>
+      <div class="reveal chunky rounded-3xl p-6 bg-white">
+        <div class="text-teal" data-ic="check" data-icc="w-10 h-10"></div>
+        <h3 class="font-display font-semibold text-xl mt-3">Privacidad</h3>
+        <p class="mt-2 font-semibold text-tinta/70 text-sm">Qué datos tratamos, para qué, tus derechos y cómo los protegemos, alineado a la Ley 21.719.</p>
+        <a href="/app#legal-privacy" class="btn-chunky inline-block mt-4 bg-tinta text-white text-sm font-extrabold px-5 py-2 rounded-xl">Leer política</a>
+      </div>
+      <div class="reveal chunky rounded-3xl p-6 bg-white">
+        <div class="text-sol" data-ic="wallet" data-icc="w-10 h-10"></div>
+        <h3 class="font-display font-semibold text-xl mt-3">Cancelaciones y reembolsos</h3>
+        <p class="mt-2 font-semibold text-tinta/70 text-sm">Plazos, cargos y reembolsos si alguien cancela o el paseador no se presenta.</p>
+        <a href="/app#legal-cancel" class="btn-chunky inline-block mt-4 bg-tinta text-white text-sm font-extrabold px-5 py-2 rounded-xl">Leer política</a>
+      </div>
+    </div>
+    <div class="reveal chunky rounded-3xl bg-amber-100 p-6 mt-8 max-w-3xl mx-auto">
+      <h3 class="font-display font-semibold text-xl flex items-center gap-2"><span class="text-red-500" data-ic="alert" data-icc="w-7 h-7"></span> Responsabilidad</h3>
+      <p class="mt-2 font-semibold text-tinta/70 text-sm">Wauuf es una plataforma de intermediación entre dueños y prestadores independientes. <b>Wauuf no se hace responsable por pérdidas, robos o accidentes</b> que involucren a los animales o a las personas durante el servicio: el cuidado y la custodia son responsabilidad exclusiva del prestador contratado.</p>
+    </div>
+    <p class="text-center mt-6 text-sm font-bold text-tinta/50 reveal">Documentos en revisión legal. Serán validados por abogado antes del lanzamiento.</p>
+  </div>
+</section>
+
+<!-- CTA FINAL -->
+<section class="py-24 bg-wauuf border-t-[3px] border-tinta relative overflow-hidden">
+  <div class="absolute -top-6 left-8 rotate-12 select-none text-white/20" data-ic="paw" data-icc="w-40 h-40"></div>
+  <div class="absolute bottom-0 right-10 -rotate-12 select-none text-white/20" data-ic="paw" data-icc="w-32 h-32"></div>
+  <div class="max-w-3xl mx-auto px-5 text-center relative reveal">
+    <h2 class="font-display font-semibold text-4xl md:text-6xl text-white">Tu perro merece paseos increíbles</h2>
+    <p class="mt-4 text-xl font-bold text-white/85">Crea tu cuenta y mira cómo se vería Wauuf en tu barrio.</p>
+    <a href="/app" class="btn-chunky inline-block mt-8 bg-white font-extrabold px-10 py-5 rounded-2xl text-xl">Entrar a la app</a>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer class="bg-tinta text-crema py-12">
+  <div class="max-w-6xl mx-auto px-5 grid md:grid-cols-3 gap-8">
+    <div>
+      <div class="flex items-center gap-2"><span class="text-wauuf" data-ic="paw" data-icc="w-8 h-8"></span><span class="font-display font-bold text-2xl">wauuf</span></div>
+      <p class="mt-3 font-semibold text-crema/60 text-sm">Paseadores verificados, seguimiento en vivo y pago seguro. Hecho con amor en Chile</p>
+    </div>
+    <div class="font-bold text-sm space-y-2">
+      <div class="font-display text-lg">Explorar</div>
+      <a href="#como-funciona" class="block text-crema/60 hover:text-sol">Cómo funciona</a>
+      <a href="#tarifas" class="block text-crema/60 hover:text-sol">Tarifas</a>
+      <a href="#seguridad" class="block text-crema/60 hover:text-sol">Seguridad</a>
+      <a href="/app" class="block text-crema/60 hover:text-sol">La app</a>
+    </div>
+    <div class="font-bold text-sm space-y-2">
+      <div class="font-display text-lg">Legal</div>
+      <a href="/app#legal-terms" class="block text-crema/60 hover:text-sol">Términos y condiciones</a>
+      <a href="/app#legal-privacy" class="block text-crema/60 hover:text-sol">Privacidad (Ley 21.719)</a>
+      <a href="/app#legal-cancel" class="block text-crema/60 hover:text-sol">Cancelaciones y reembolsos</a>
+      <span class="block text-crema/60">© 2026 Wauuf</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('active'); io.unobserve(e.target); } }), { threshold: 0.12 });
+document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+</script>
+<script>
+const ICONS_L = {
+ paw:'<ellipse cx="12" cy="15.5" rx="5.2" ry="4.4"/><circle cx="5.6" cy="9.6" r="2.1"/><circle cx="9.9" cy="6.3" r="2.1"/><circle cx="14.5" cy="6.3" r="2.1"/><circle cx="18.8" cy="9.6" r="2.1"/>',
+ shield:'<path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/>',
+ pin:'<path d="M12 21s-7-5.5-7-11a7 7 0 0 1 14 0c0 5.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.6"/>',
+ check:'<path d="M4 12.5l5 5L20 6.5"/>',
+ wallet:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><circle cx="16.5" cy="14.5" r="1.4"/>',
+ alert:'<path d="M12 3L2.5 20h19L12 3z"/><path d="M12 9v5"/><circle cx="12" cy="17" r="1.2"/>',
+ heart:'<path d="M12 20s-7.5-4.6-9.3-9.2C1.5 7.6 3.5 5 6.5 5c2 0 3.4 1.1 4.2 2.4h2.6C14.1 6.1 15.5 5 17.5 5c3 0 5 2.6 3.8 5.8C19.5 15.4 12 20 12 20z"/>',
+ home:'<path d="M3 11l9-7 9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/>'
+};
+function hydrateIconsL(root){
+ (root||document).querySelectorAll('[data-ic]').forEach(elm=>{
+  const n = elm.dataset.ic, inner = ICONS_L[n]; if(!inner) return;
+  elm.innerHTML = '<svg class="icon '+(elm.dataset.icc||'')+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+inner+'</svg>';
+ });
+}
+const HERO_DOGS = [
+ {img:'assets/hero-pets.jpg', name:'Tu mejor amigo', walker:'paseadores y sitters verificados', text:'paseo, hospedaje y cuidado en casa'},
+ {img:'https://images.unsplash.com/photo-1543466835-00a7907e9de1?auto=format&fit=crop&w=900&q=80', name:'Rocky', walker:'Diego', text:'Volvió feliz y cansado'},
+ {img:'https://images.unsplash.com/photo-1583511655857-d19b40a7a54e?auto=format&fit=crop&w=900&q=80', name:'Luna', walker:'Fran', text:'Su favorita: el parque de los domingos'},
+ {img:'https://images.unsplash.com/photo-1552053831-71594a27632d?auto=format&fit=crop&w=900&q=80', name:'Thor', walker:'Martín', text:'No quería volver a casa'},
+ {img:'https://images.unsplash.com/photo-1587300003388-59208cc962cb?auto=format&fit=crop&w=900&q=80', name:'Nala', walker:'Sofi', text:'Sonrisa de oreja a oreja'}
+];
+function initHeroSlider(){
+ const box = document.getElementById('heroSlider'), dots = document.getElementById('heroDots');
+ if(!box || !dots) return;
+ box.innerHTML = HERO_DOGS.map((d,i)=>'<div class="hero-slide" style="position:absolute;inset:0;opacity:'+(i===0?1:0)+';transition:opacity .8s">'+
+  '<img src="'+d.img+'" alt="Perro feliz '+d.name+' paseando con Wauuf" class="w-full h-full object-cover" loading="'+(i===0?'eager':'lazy')+'">'+
+  '<div class="absolute bottom-0 inset-x-0 p-4" style="background:linear-gradient(to top,rgba(46,30,18,.85),transparent)">'+
+  '<div class="font-display font-semibold text-xl text-white flex items-center gap-2">'+d.name+' <span class="text-sol">★★★★★</span></div>'+
+  '<div class="text-sm font-bold text-white/80">Paseando con '+d.walker+' · '+d.text+'</div></div></div>').join('');
+ dots.innerHTML = HERO_DOGS.map((_,i)=>'<button data-i="'+i+'" aria-label="Ver a '+HERO_DOGS[i].name+'" class="hero-dot rounded-full transition-all '+(i===0?'w-7 h-2.5 bg-wauuf':'w-2.5 h-2.5 bg-tinta/20')+'"></button>').join('');
+ let cur = 0, timer;
+ function go(i){
+  cur = (i + HERO_DOGS.length) % HERO_DOGS.length;
+  box.querySelectorAll('.hero-slide').forEach((sl,j)=>{ sl.style.opacity = j===cur ? 1 : 0; });
+  dots.querySelectorAll('.hero-dot').forEach((dt,j)=>{ dt.className = 'hero-dot rounded-full transition-all '+(j===cur?'w-7 h-2.5 bg-wauuf':'w-2.5 h-2.5 bg-tinta/20'); });
+ }
+ dots.addEventListener('click', e=>{ const b = e.target.closest('[data-i]'); if(!b) return; clearInterval(timer); go(+b.dataset.i); timer = setInterval(()=>go(cur+1), 5000); });
+ timer = setInterval(()=>go(cur+1), 5000);
+}
+document.addEventListener('DOMContentLoaded', ()=>{ hydrateIconsL(); initHeroSlider(); });
+</script>
+</body>
+</html>

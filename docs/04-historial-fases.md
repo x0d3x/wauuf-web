@@ -1,0 +1,113 @@
+# 04 — Historial de fases
+
+## Fase 1–2 · 2026-09-29 — Base funcional
+App web completa en `app.html` + landing en `index.html` + Worker `wauuf-web`.
+Roles dueño/paseador/(sitter básico), descubrimiento por radio, wizard de reserva con pago simulado,
+tracking simulado, rating mutuo, verificación, botón de pánico, panel admin en `/admin`.
+Seed inicial: 8 cuentas demo (`wauuf123`). Validado con smoke test de 40 aserciones.
+
+## Fase 3 · 2026-09-30 — Calidad y mapa
+- **Umbral mínimo 4.0★:** paseador con 3+ calificaciones y promedio < 4.0 queda "En revisión" (insignia, último en descubrimiento, aviso en su panel y en admin; se recupera al subir el promedio).
+- **Calificaciones ciegas** estilo Rover/Uber (`ratedBy` por paseo; tarjeta "Calificación oculta").
+- **Mapa interactivo:** clic en marcador abre burbuja con nombre clicable + botón "Ver perfil".
+- Mejoras visuales: fondo de huellitas, tarjetas con lift, estrellas con pop, pines con hover, focus accesible, popups Leaflet con estilo chunky.
+- Harness: **30/30 PASS**.
+
+## Fase 4 · 2026-09-30 — Correcciones de Carlos
+1. Estrellas de comentarios del perfil no respondían (faltaba `id="cmStars"`) → corregido + animación pop.
+2. Nombres clicables en burbujas del mapa (helpers `popupName`/`popupProfileBtn`).
+3. Landing → registro por rol: "Soy dueño"/"Soy paseador" → `/app?rol=dueno|paseador`.
+- Harness nuevo **19/19** + re-corridos los 30 de fase 3. Total 49/49.
+
+## Research · 2026-09-30 — Análisis de pet sitting
+Deep research de plataformas: Rover, TrustedHousesitters, PetBacker, Care.com, Holidog, CuidaMiMascota,
+DogHero/Petlove, **Dogin** y **Pet Mates** (Chile), Time To Pet (B2B).
+Informe: `~/workspace/research_notes/wauuf-pet-sitter-analysis-20260930-0215/report.md` + página web
+(slug `an-lisis-de-plataformas-pet-sitter`). Hallazgos: benchmark Santiago **$19.000–$28.000/noche**,
+**12 must-haves** (escrow, calendario+cupo, extras configurables con feriados chilenos, Meet & Greet,
+ficha de ingreso con vacunas, report cards diarios, verificación en capas, cobertura vet por reserva,
+cancelación tiered + rebooking, reseñas verificadas, check-in/out explícitos, soporte con protocolo),
+diferenciador top para Chile: **plan/cobertura de salud veterinaria** (nadie lo ofrece).
+
+## Fase 5 · 2026-09-30 — Pet sitter de primera clase + seed renovado
+- **Landing:** 3 botones ("Busco Paseador" → `/app?rol=dueno`, "Soy paseador" → `/app?rol=paseador`, "Regístrate como Pet sitter" → `/app?rol=petsitter`); hero con ilustración propia generada (`assets/hero-pets.jpg`); pet sitter sin "Próximamente".
+- **Logo inteligente:** sin sesión → landing `/`; con sesión → mapa/panel según rol. Eliminado el enlace `← web`.
+- **Registro sitter completo:** RUT, experiencia, documento, tarifas hora/día/semana, servicios incluidos (8 checkboxes), tipo de lugar, comuna, descripción del lugar, ubicación GPS, descripción del encargado.
+- **Panel sitter** (`renderSitterHome`): verificación, tarifas, ubicación, Meet & Greet pendientes (aceptar/rechazar).
+- **Descubrimiento de sitters** para dueños: mapa (pines teal `.pin-s`) + lista, radio configurable; perfil público con tarifas, servicios, mini-mapa y Meet & Greet gratis.
+- **Reportes con paridad** walker/sitter (botón y título dinámicos: "Reportar paseador" / "Reportar pet sitter").
+- **Seed renovado:** 34 perfiles entrelazados (12 dueños, 14 paseadores, 8 sitters), 30 comentarios con `fromId` válido (15 autores reales), 5 paseos, 1 reporte, 1 solicitud, 1 alerta. **Demos antiguas eliminadas**; `DB_KEY` subido a `wauuf_db_v2` (los datos viejos se descartan solos).
+- **Deploy:** el Worker ahora sirve `/assets/hero-pets.jpg` (import `Data`); el JPG se optimizó a 196 KB (el PNG de 2 MB excedía el límite del Worker).
+- Validación: `node --check` OK + harness **44/45** (el único "fail" era un conteo del harness, no del código: los slides del hero se generan por JS desde 5 entradas).
+
+## Fase 6 · 2026-09-30 — Admin por login principal
+- **Cuenta admin real:** usuario `u_admin` (rol `admin`, email/usuario `admin`, clave `admin`) creada en el seed; `ensureAdmin()` la recrea en DBs guardadas de versiones anteriores.
+- **Login principal unificado:** el campo de ingreso acepta correo o usuario; al entrar como admin, `enterApp()` muestra el badge `ADMIN` (sin botón de perfil) y redirige directo a `view-admin`.
+- **Eliminado el acceso separado:** se retiró `view-adminlogin`, `adminLogin()` y el caso especial de `/admin` en el init; `/admin` queda como alias de la app (muestra el login principal).
+- El admin no aparece en descubrimiento ni en verificaciones/tiers (filtros por rol) y el contador de usuarios del panel lo excluye.
+- Validación: `node --check` OK + harness funcional (boot→login, admin→panel, clave errónea rechazada, recreación en DB vieja, login insensible a mayúsculas).
+
+## Fase 7 · 2026-09-30 — Tarifas "desde" por duración + landing sin cobertura vet
+- **Opinión de producto (Muse):** tarifas "desde un mínimo" en vez de fijas — el paseo no es un servicio idéntico (dura 30/60/90 min) y el piso de $2.000 protege el valor sin espantar oferta.
+- **Campo `rate` numérico en walkers:** el seed trae `rate` (14 paseadores, $4.500–$7.000); el registro lo guarda numérico; `migrateDB()` lo rescata del texto antiguo ("$6.000/hora") o usa 5500.
+- **Helper `walkDesde(w, mins)`:** precio "desde" = tarifa/hora × duración. Se muestra en la tarjeta de descubrimiento ("Desde $3.000 · 30 min"), en el popup del mapa y en una caja "Tarifas" (30/60/90 min) del perfil público del paseador.
+- **Landing:** sección Tarifas reescrita al modelo "desde" (Express 30 min desde $1.000 · Clásico 60 min desde $2.000 · Aventura 90 min desde $3.000; subtítulo aclara que cada paseador define su tarifa $2.000–$15.000/hora).
+- **Cobertura veterinaria eliminada del landing** (sin fondos por ahora): la tarjeta "Cobertura vet" de Seguridad se reemplazó por "Reseñas verificadas". En la app solo quedan los campos de veterinario de la ficha del perro (datos del dueño, no una promesa).
+- Validación: `node --check` OK + harness funcional (walkDesde 6000→$3.000/$6.000/$9.000, 14/14 walkers con rate válido, migración de texto antiguo, tarjeta y perfil con "desde").
+
+## Fase 8 — piso tarifario $5.000/hora + trayectoria real en vivo (2026-09-30)
+
+- **Nuevos precios "desde"** (pedido de Carlos): Express 30 min desde $2.500 · Clásico 60 min desde $5.000 · Aventura 90 min desde $7.500. Implica **piso de $5.000/hora** (antes $2.000): sliders de registro y wizard, clamps de `doRegister`/`updRate`/`migrateDB`, validación de contraoferta y los 2 walkers del seed que estaban en $4.500 subieron a $5.000. Landing actualizado (tarjetas, subtítulo "entre $5.000 y $15.000", badge del hero y metas SEO).
+- **Tracking con trayectoria real en tiempo real** (pedido de Carlos): el dueño ya NO ve una ruta fija. Se eliminó `routeLine` (la línea tenue con la ruta completa pre-generada). Ahora `startWalk()` inicializa `b.trail` en el punto de recogida, `tripTick()` agrega cada posición real recorrida y `drawTrip()` dibuja **solo** el trail acumulado, que crece en vivo. La ruta de simulación (`genRoute`) sigue moviendo al paseador en el prototipo pero nunca se muestra (en producción sería el GPS real).
+- **Resumen con mapa de ruta real:** `view-summary` ahora incluye un mini-mapa (`mapSummary`) con la polyline de `b.trail` — cumple la promesa del landing "Resumen con ruta y distancia". La distancia (`trk.dist`) ya se acumulaba por segmentos reales y coincide con el trail.
+- Validación: `node --check` OK + harness de 24 aserciones (14/14 walkers con rate $5.000–$7.000, coherencia 5000/h→$2.500/$5.000/$7.500, sin `routeLine`, trail inicializado/extendido/dibujado, mapa en resumen).
+
+## Fase 9 — escrow reforzado anti-impago (2026-09-30)
+
+- **Problema de Carlos:** ¿qué pasa si el dueño no quiere pagar cuando el paseo termina?
+- **Diseño:** el dinero se asegura ANTES del paseo (con pasarela real: pre-autorización en su tarjeta). El dueño no puede "no pagar": solo puede disputar dentro de 24 h. Si no hace nada, el pago se libera solo al paseador.
+- **Máquina de estados `b.payout`:** `held` (al aceptar la reserva) → `pending` (paseo terminado, ventana de 24 h con `releaseAt`) → `released` (confirmación del dueño o auto-liberación) | `disputed` → `released` / `partial` / `refunded` (resolución del admin).
+- **Implementado en el prototipo:** `checkout()` ya no libera de inmediato (pone `pending` + `releaseAt`); `checkAutoRelease()` libera vencidos al abrir la app o cambiar de vista (con backend real esto sería un cron); banner de estado en el resumen con cuenta regresiva y botones del dueño ("Confirmar y liberar" / "Reportar un problema" con motivo + detalle); tarjeta "pagos pendientes" en el home del dueño; sección "Disputas de pago" en el admin con evidencia automática (hora de recogida/término, distancia, duración, puntos de ruta GPS) y resolución en 3 vías (liberar total, reembolso parcial con monto, reembolso total).
+- **Evidencia:** `pickupAt` se registra en `startWalk()`; el trail GPS real ya existía de fase 8.
+- **Mapeo futuro a Mercado Pago** (cuando haya backend): pre-autorización al aceptar (`capture=false`), captura al terminar el paseo, refunds vía API ante disputa válida, y la evidencia (trail + timestamps + fotos) sirve para contestar contracargos. La auto-liberación la haría un cron del servidor.
+- **Landing:** la promesa de pago ahora dice "se libera al terminar, o automáticamente en 24 horas si no hay reclamos".
+- Validación: `node --check` OK + harness de 24 aserciones (transiciones, UI dueño/admin, evidencia, landing).
+
+## Fase 10 — verificación por niveles + gate fiscal + confianza (2026-09-30)
+
+- **Autorización de Carlos:** implementar todo lo analizado del Plan Maestro que no requiera backend.
+- **Configuración central `CONF`:** `autoReleaseH:24`, `commission:0.20`, `retentionCL:0.1525`, `ivaCL:0.19`, `graceDays:30`, `bgValidDays:180`, `bgWarnDays:30`, `photoMax:3`, `photoCooldownMin:15`. `RELEASE_WINDOW_MS` ahora deriva de `CONF.autoReleaseH`.
+- **RUT chileno con dígito verificador:** `rutLimpio`/`rutValido` (módulo 11, acepta K) / `fmtRut`. Obligatorio en registro de walker/sitter, validado en vivo; los 22 RUTs del seed se corrigieron con DV calculado.
+- **Niveles de verificación:** `pendiente` (sin identidad aprobada) → `basico` (RUT + cédula aprobados: puede operar, con 30 días de gracia) → `completo` (identidad + antecedentes vigentes + SII: puede cobrar). `bgVigente()` con vencimiento a 180 días y aviso a 30.
+- **Registro:** RUT, foto de cédula (guardada y visible para el admin), certificado de antecedentes (PDF/imagen), checkbox de iniciación de actividades SII, compromiso obligatorio de tenencia responsable (Ley 21.020). Aviso de gracia de 30 días. **Prototipo:** documentos en base64/localStorage; con backend van a almacenamiento cifrado con acceso por rol.
+- **Panel admin:** ve todos los incompletos (pendientes primero), aprueba/rechaza cédula (con visor), aprueba antecedentes, marca SII, muestra vencimientos próximos, parámetros `CONF` y pagos retenidos por gate fiscal con liberación manual.
+- **Gate fiscal en el escrow:** si el paseador no está `completo` y su gracia venció, la liberación (manual o automática) deja el pago en `held_tax` con aviso a ambas partes; se libera solo al completar la verificación. Nuevo estado en la máquina: `held → pending → released | held_tax | disputed → released/partial/refunded`.
+- **Tarjeta "Paseador verificado":** el dueño ve en el tracking (solo con reserva aceptada/activa) foto, nombre, RUT, estado de identidad/antecedentes/SII y el aviso "verifica que sea esta persona". En descubrimiento público solo badges (nunca el RUT completo).
+- **Fotos/clips a pedido:** el dueño puede pedir hasta 3 por paseo (cooldown 15 min); el paseador sube foto (comprimida a JPEG ≤900px) o clip (máx 25 MB, prototipo). Se ven en vivo en el tracking y quedan en el resumen como evidencia. Sin videollamadas.
+- **Mis paseadores / Mis clientes:** el dueño ve con quién paseó cada perro (paseos, última fecha), re-solicita directo (`directTo`, visible solo para ese paseador) o abre chat. El paseador ve sus clientes y les escribe.
+- **Chat 1:1 persistente** (`DB.chats`, hilos por dupla): con reportar (va a reportes del admin) y bloquear/desbloquear. El chat anterior efímero se mantiene solo como demo del tracking.
+- **Reembolso automático:** si el paseador cancela tras la retención → `refunded` + strike; si el dueño reporta "no llegó" y no hay `pickupAt` → reembolso total automático + strike.
+- **Páginas legales (borradores para abogado):** términos, privacidad (Ley 21.719) y cancelaciones/reembolsos, enlazadas desde login y registro.
+- Validación: `node --check` OK + harness de 49 aserciones (RUT, niveles, gate fiscal, chat, directTo, fotos, seed) + regresión fase 9 (7 aserciones). Desplegado el 2026-09-30 a pedido de Carlos (etag `ba42024e`, verificado en vivo).
+
+## Fase 11 — integridad del paseo / anti-vehículo (2026-09-30)
+
+- **Motivación de Carlos:** evitar que paseadores muevan a los perros en auto en vez de pasearlos a pie.
+- **Método:** análisis del ritmo GPS registrado en vivo. `analyzeTrail(trail)` calcula velocidad por segmento (distancia haversiana / tiempo) y solo el exceso **sostenido** marca el paseo: `speedWalkMaxKmh:12` (sobre esto no es caminata), `speedVehicleKmh:20` (vehículo con alta probabilidad), `speedSuspMin:3` minutos sostenidos para marcar. Picos aislados > `speedJitterKmh:60` se descartan como ruido GPS; las ráfagas de perro corriendo no generan marca.
+- **Trail con timestamps:** `b.trail` ahora guarda `[lat, lng, msVirtual]`; `b.virtMs` acumula el tiempo (en el prototipo cada tick de 2 s simula `virtMinPerTick:5` min). La simulación incluye pausas naturales (`pauseChance:0.18`) que se detectan como paradas (`pauseMaxKmh:1.5`, `pauseMinSec:60`).
+- **Vista en vivo (dueño):** panel "Ritmo del paseo" con velocidad actual, promedio, distancia y badge (`🚶 A pie` / `⚠ Ritmo alto` / `🚗 Posible vehículo`) actualizado por tick según el promedio de los últimos 3 segmentos.
+- **Resumen:** tarjeta "Integridad del paseo" con distancia, duración simulada, ritmo promedio, p95, paradas y veredicto (`✓ Paseo a pie verificado` o banner rojo `🚨 Paseo marcado para revisión` con motivos). Se guarda en `b.integrity`; `b.integrityFlag` marca el paseo.
+- **Admin:** sección "Alertas de integridad" en Disputas (código, paseador→dueño, motivos, métricas) y la evidencia de disputas incluye el ritmo promedio con ✓/🚨. El dueño puede disputar dentro de 24 h; el pago sigue el flujo normal de escrow.
+- **Demo anti-vehículo:** en la vista del paseador hay un switch "🚗 DEMO: simular en vehículo" que acelera la simulación (`simVehicleStep:5` puntos por tick ≈ 28 km/h) para ver la detección en acción. Solo existe en el prototipo.
+- **Notas para producción (sin backend aún):** GPS real de alta frecuencia + permiso en segundo plano, cruce con podómetro/acelerómetro (distancia GPS sin pasos = señal fuerte), detección de ubicaciones simuladas (mock location), y exigir GPS continuo (sin posiciones no se inicia ni completa el paseo). Ningún método es infalible por sí solo: la defensa es en capas (GPS + pasos + fotos a pedido + reportes).
+- Validación: `node --check` OK + harness de 25 aserciones (caminata normal, vehículo, jitter, pausas, ritmo alto, sin timestamps, liveFlag, CONF). Sin deploy (pendiente de orden de Carlos).
+
+## Fase 12 — sección legal pública + aceptación obligatoria en registro (2026-09-30)
+
+- **Petición de Carlos:** crear una sección en la página sobre lo legal (términos y condiciones), aceptada obligatoriamente al momento del registro, y especificar que Wauuf no se hará cargo de pérdidas, robos o accidentes con animales ni personas.
+- **Landing:** nueva sección `#legal` con 3 tarjetas (Términos / Privacidad / Cancelaciones) enlazadas a `/app#legal-terms|privacy|cancel`, aviso destacado de responsabilidad y aviso de borrador pendiente de revisión de abogado. Link "Legal" en la nav y columna legal del footer convertida en enlaces (corregida cita a Ley 21.719).
+- **Términos:** nuevo punto 6 "Limitación de responsabilidad": Wauuf actúa solo como intermediario tecnológico; no se hace responsable por pérdidas, robos, accidentes, lesiones, enfermedades o fallecimientos que afecten a los animales o a las personas; el cuidado y la custodia son responsabilidad exclusiva del prestador contratado. Se recomienda seguros propios a prestadores e información completa al dueño.
+- **Registro:** la aceptación implícita ("Al registrarte aceptas...") se reemplazó por checkbox obligatorio `rgLegal` con links que abren los documentos y vuelven al formulario. `doRegister()` bloquea el registro sin aceptación. Se guarda evidencia prototipo en el usuario: `legalAcceptedAt` (timestamp) + `legalVersion` (`LEGAL_VERSION = '2026-09-30'`). `migrateDB` normaliza cuentas antiguas a `null`.
+- **`goLegal(tab, from)`:** ahora recibe el origen explícito y el botón ← Volver regresa a la última vista no-legal (el registro, si se vino de ahí). Deep-link por hash: `/app#legal-terms|privacy|cancel` abre el documento directamente.
+- Los documentos siguen marcados como borradores para revisión de abogado; no se presentan como conformidad jurídica definitiva.
+- Validación: `node --check` OK + harness de 25 aserciones. Sin deploy (pendiente de orden de Carlos).
