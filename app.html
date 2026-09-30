@@ -35,6 +35,11 @@ tailwind.config = { theme: { extend: {
   .leaflet-top,.leaflet-bottom{ z-index:20 !important; }
   .pin{ width:38px;height:38px;border-radius:50%;border:3px solid #2E1E12;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;color:#fff;box-shadow:2px 2px 0 #2E1E12; }
   .pin-w{ background:#FF7A1A; } .pin-s{ background:#2EC4B6; } .pin-r{ background:#2EC4B6; font-size:20px; } .pin-me{ background:#2E1E12; font-size:18px; }
+  .pin-cur{ background:#E63946; } .pin-zone{ background:#7C5CFF; font-size:18px; }
+  /* Botón ⌖ para recentrar el mapa en la ubicación actual (fase 13) */
+  .map-recenter{ width:42px;height:42px;border-radius:50%;background:#fff;border:3px solid #2E1E12;box-shadow:2px 2px 0 #2E1E12;font-size:20px;font-weight:800;cursor:pointer;color:#2E1E12;display:flex;align-items:center;justify-content:center; }
+  .map-recenter:hover{ background:#FFC531; }
+  .map-recenter:active{ transform:translate(2px,2px); box-shadow:none; }
   .pin-dog{ background:#FFC531; font-size:20px; animation:pulse 1.6s infinite; }
   @keyframes pulse{ 0%,100%{transform:scale(1)} 50%{transform:scale(1.15)} }
   .radius-btn.on{ background:#2E1E12; color:#FFF6EC; }
@@ -158,7 +163,9 @@ tailwind.config = { theme: { extend: {
       <button class="pill text-sm on" data-r="5" onclick="setRadius(5)">5 km</button>
       <button class="pill text-sm" data-r="10" onclick="setRadius(10)">10 km</button>
     </div>
+    <button id="suggestZoneBtn" onclick="toggleSuggest()" class="pill text-sm">📍 Sugerir zona</button>
   </div>
+  <div id="suggestHint" class="hidden text-xs font-bold text-tinta/60 mt-2">Modo sugerencia activo: toca cualquier punto del mapa para marcar una zona (plaza, parque…) que frecuentas con tu mascota. El paseador la verá en su mapa.</div>
 
   <div id="mapOwner" class="mapbox mt-4"></div>
 
@@ -1422,13 +1429,14 @@ function seedDB() {
         { from: 'u_w_diego', text: '¡Hola Antonia! Claro, el viernes en la tarde me viene perfecto 🐾', at: Date.now() - 3 * 864e5 + 36e5 },
       ], blockedBy: null, reports: [] },
   };
-  return { users, comments, reports, bookings, requests, alerts, meetgreets, chats, seeded: true };
+  return { users, comments, reports, bookings, requests, alerts, meetgreets, chats, zones: [], seeded: true };
 }
 
 // Migra datos guardados de versiones anteriores al esquema actual.
 function migrateDB(d) {
   d.alerts = d.alerts || [];
   d.meetgreets = d.meetgreets || [];
+  if (!Array.isArray(d.zones)) d.zones = []; // fase 13: zonas sugeridas por dueños
   Object.values(d.users || {}).forEach(u => {
     u.stats = Object.assign({ accepted: 0, rejected: 0, lateCancels: 0, strikes: 0, walksDone: 0, tipsTotal: 0 }, u.stats || {});
     if (typeof u.plus !== 'boolean') u.plus = false;
@@ -1519,6 +1527,7 @@ const MEETGREETS = DB.meetgreets; // [{id,ownerId,walkerId?,sitterId?,dogIds,whe
 let REQUESTS = DB.requests;     // [{id,ownerId,dogIds,dur,rate,lat,lng,when,notes,status}]
 let REQ_FILTERED = [];
 const CHATS = DB.chats;         // "ownerId_proId" -> {id,ownerId,proId,msgs:[{from,text,at}],blockedBy,reports:[]}
+const ZONES = DB.zones;         // [{id,ownerId,lat,lng,name,createdAt}] zonas sugeridas por dueños (fase 13)
 
 // ==================== NIVELES DE PASEADOR ====================
 // Comisión por nivel: mientras mejor el desempeño, menor la comisión (retención estilo Uber Pro).
@@ -1697,6 +1706,21 @@ function baseMap(id, center, zoom) {
   return m;
 }
 function pin(html, cls) { return L.divIcon({ html:`<div class="pin ${cls}">${html}</div>`, className:'', iconSize:[38,38], iconAnchor:[19,19] }); }
+// Fase 13: pin rojo "Mi ubicación actual" para el usuario conectado.
+function mePin() { return pin(ic('pin','w-5 h-5'), 'pin-cur'); }
+// Fase 13: botón ⌖ que recentra el mapa en la ubicación actual.
+function addRecenter(m, getPos, zoom) {
+  if (m._recenterAdded) return; m._recenterAdded = true;
+  const ctl = L.control({ position: 'topright' });
+  ctl.onAdd = function() {
+    const b = L.DomUtil.create('button', 'map-recenter');
+    b.type = 'button'; b.title = 'Volver a mi ubicación'; b.textContent = '⌖';
+    L.DomEvent.disableClickPropagation(b);
+    L.DomEvent.on(b, 'click', () => { const p = getPos(); if (p && p.lat != null) m.setView([p.lat, p.lng], zoom || 15); });
+    return b;
+  };
+  ctl.addTo(m);
+}
 // Nombre clicable dentro de los popups de Leaflet (los popups no heredan Tailwind con fiabilidad,
 // por eso se usan estilos inline). Tanto el nombre como el botón llevan al perfil.
 function popupName(name, id) {
@@ -1711,7 +1735,38 @@ let ownerMarkers = [], ownerCircle = null;
 function initOwnerMap() {
   const m = baseMap('mapOwner', CENTER);
   setTimeout(() => m.invalidateSize(), 150);
-  L.marker([CENTER.lat, CENTER.lng], { icon: pin(ic('home','w-5 h-5'),'pin-me') }).addTo(m).bindPopup('<b>Tú</b> · Providencia');
+  if (!m._meMark) m._meMark = L.marker([CENTER.lat, CENTER.lng], { icon: mePin() }).addTo(m).bindPopup('<b>Mi ubicación actual</b> · Providencia');
+  addRecenter(m, () => CENTER, 14);
+  if (!m._suggestBound) { m.on('click', onOwnerMapClick); m._suggestBound = true; }
+}
+// ---- Fase 13: zonas sugeridas por dueños (las ven los paseadores) ----
+let suggestMode = false;
+function toggleSuggest() {
+  suggestMode = !suggestMode;
+  const btn = el('suggestZoneBtn');
+  if (btn) { btn.classList.toggle('on', suggestMode); btn.innerHTML = suggestMode ? '✓ Toca el mapa para marcar' : '📍 Sugerir zona'; }
+  const hint = el('suggestHint'); if (hint) hint.classList.toggle('hidden', !suggestMode);
+  const mc = el('mapOwner'); if (mc) mc.style.cursor = suggestMode ? 'crosshair' : '';
+}
+function onOwnerMapClick(e) { if (suggestMode && currentUser) addZone(e.latlng.lat, e.latlng.lng); }
+function addZone(lat, lng) {
+  const name = (prompt('Nombre de la zona (ej. Plaza Ñuñoa):') || '').trim();
+  if (!name) return;
+  ZONES.push({ id: 'z' + Date.now(), ownerId: currentUser.id, lat, lng, name: name.slice(0, 60), createdAt: Date.now() });
+  saveDB(); toggleSuggest(); renderDiscovery();
+}
+function deleteZone(id) {
+  const i = ZONES.findIndex(z => z.id === id); if (i < 0) return;
+  if (ZONES[i].ownerId !== currentUser.id && currentUser.role !== 'admin') return;
+  if (!confirm('¿Eliminar esta zona sugerida?')) return;
+  ZONES.splice(i, 1); saveDB(); renderDiscovery(); if (maps['mapWalker']) renderRequests();
+}
+function zonePopup(z, canDelete) {
+  const o = USERS[z.ownerId] || {};
+  return `<div style="text-align:center;min-width:150px"><b>📍 ${esc(z.name)}</b><br><span style="font-size:11px;color:#5b5348">Zona sugerida por ${esc(o.name || 'un dueño')}</span>${canDelete ? `<br><button onclick="deleteZone('${z.id}')" style="margin-top:6px;background:#fff;border:2px solid #2E1E12;border-radius:999px;padding:3px 12px;font-weight:800;cursor:pointer;font-size:11px">Eliminar</button>` : ''}</div>`;
+}
+function renderZonePins(m, bucket, canDelete) {
+  ZONES.forEach(z => bucket.push(L.marker([z.lat, z.lng], { icon: pin('📍', 'pin-zone') }).addTo(m).bindPopup(zonePopup(z, canDelete))));
 }
 function dogChip(d, sm) {
   const img = d.photo ? `<img src="${d.photo}" class="${sm?'w-8 h-8':'w-10 h-10'} rounded-full object-cover border-2 border-tinta">`
@@ -1756,6 +1811,7 @@ function renderDiscovery() {
         <p class="text-sm mt-1">Prueba ampliando el radio o vuelve más tarde.</p></div>`;
   hydrateIcons(el('walkerList'));
   renderSitterDiscovery(m, sitsInRadius());
+  renderZonePins(m, ownerMarkers, true); // fase 13: zonas sugeridas por dueños
   renderOwnerBooking();
   renderPendingPay();
   renderFavs();
@@ -3014,15 +3070,20 @@ function toggleOnline() {
   saveDB();
   renderWalkerHome();
 }
-let walkerMarkers = [], walkerCircle = null;
-function initWalkerMap() { baseMap('mapWalker', CENTER); setTimeout(() => maps['mapWalker'].invalidateSize(), 150); }
+let walkerMarkers = [], walkerCircle = null, walkerMeMark = null;
+function initWalkerMap() {
+  const m = baseMap('mapWalker', CENTER);
+  setTimeout(() => m.invalidateSize(), 150);
+  addRecenter(m, () => ({ lat: currentUser.lat ?? CENTER.lat, lng: currentUser.lng ?? CENTER.lng }), 14);
+}
 function renderRequests() {
   const m = maps['mapWalker']; if (!m) return;
   walkerMarkers.forEach(x => m.removeLayer(x)); walkerMarkers = [];
   if (walkerCircle) m.removeLayer(walkerCircle);
   const me = { lat: currentUser.lat ?? CENTER.lat, lng: currentUser.lng ?? CENTER.lng };
   walkerCircle = L.circle([me.lat, me.lng], { radius: radiusKmW*1000, color:'#2EC4B6', weight:3, dashArray:'8 8', fillOpacity:0.06 }).addTo(m);
-  L.marker([me.lat, me.lng], { icon: pin(ic('paw','w-5 h-5'),'pin-me') }).addTo(m).bindPopup('<b>Tú</b>');
+  if (walkerMeMark) m.removeLayer(walkerMeMark);
+  walkerMeMark = L.marker([me.lat, me.lng], { icon: mePin() }).addTo(m).bindPopup('<b>Mi ubicación actual</b>');
   REQ_FILTERED = REQUESTS.filter(r => r.status === 'open' && (!r.directTo || r.directTo === currentUser.id))
     .map(r => ({ ...r, d: kmDist(me, r) }))
     .filter(r => r.d <= radiusKmW)
@@ -3031,6 +3092,7 @@ function renderRequests() {
     walkerMarkers.push(L.marker([r.lat, r.lng], { icon: pin(ic('home','w-5 h-5'),'pin-r') }).addTo(m)
       .bindPopup(`<div style="text-align:center;min-width:140px">${popupName((USERS[r.ownerId]||{}).name || 'Dueño', r.ownerId)}<br>${r.dur} min · ${fmt(r.rate)}/hora<br>${popupProfileBtn(r.ownerId)}</div>`));
   });
+  renderZonePins(m, walkerMarkers, false); // fase 13: el paseador ve las zonas sugeridas
   document.querySelectorAll('#radiusBtnsW .pill').forEach(b => b.classList.toggle('on', +b.dataset.r === radiusKmW));
   el('requestList').innerHTML = REQ_FILTERED.length ? REQ_FILTERED.map(r => {
     const o = USERS[r.ownerId] || {};

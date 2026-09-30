@@ -90,6 +90,17 @@ Objetos globales en memoria (y en `localStorage` vía `saveDB()`/`loadDB()`). To
   sitterId: 'u_s_...' | null, dogIds: [...], when: 'Mañana 17:00', status: 'pending' | 'accepted' | 'rejected' }
 ```
 
+## ZONES — zonas sugeridas por dueños (fase 13)
+
+```js
+{ id: 'z...', ownerId: 'u_o_...', lat: -33.45, lng: -70.66,
+  name: 'Plaza Ñuñoa', createdAt: 1759278000000 }
+```
+
+El dueño las marca clickeando el mapa en modo sugerencia; se dibujan con pin
+morado en su mapa y en el del paseador. Solo el dueño autor (o el admin) puede
+eliminarlas.
+
 ## Seed de demostración (fase 5)
 
 - **34 usuarios:** 12 `owner`, 14 `walker`, 8 `sitter` — IDs `u_o_*`, `u_w_*`, `u_s_*` (descriptivos, ej. `u_w_diego`).

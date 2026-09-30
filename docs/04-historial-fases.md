@@ -111,3 +111,13 @@ diferenciador top para Chile: **plan/cobertura de salud veterinaria** (nadie lo 
 - **`goLegal(tab, from)`:** ahora recibe el origen explícito y el botón ← Volver regresa a la última vista no-legal (el registro, si se vino de ahí). Deep-link por hash: `/app#legal-terms|privacy|cancel` abre el documento directamente.
 - Los documentos siguen marcados como borradores para revisión de abogado; no se presentan como conformidad jurídica definitiva.
 - Validación: `node --check` OK + harness de 25 aserciones. Sin deploy (pendiente de orden de Carlos).
+
+## Fase 13 — mapa: pin de ubicación, zonas sugeridas y recentrar (2026-09-30)
+
+- **Petición de Carlos:** (1) pin rojo "Mi ubicación actual" para el usuario conectado en vez de la casa; (2) que el dueño pueda sugerir zonas en el mapa clickeando y marcando con pins (plazas que frecuenta con su mascota), visibles para el paseador; (3) botón que reinicie la vista del mapa a la ubicación actual. Además: tomar nota de la revisión de verificación y subirla al TODO del repo.
+- **Pin rojo:** nuevo helper `mePin()` (clase `.pin-cur`, fondo `#E63946`, icono pin). Reemplaza la casa en el mapa del dueño ("Mi ubicación actual · Providencia") y la pata en el mapa del paseador ("Mi ubicación actual"). El punto de recogida en el tracking conserva la casa (es un punto de encuentro, no la ubicación en vivo).
+- **Botón recentrar ⌖:** control Leaflet `topright` agregado vía `addRecenter(m, getPos, zoom)` en `mapOwner` y `mapWalker`; recentra en la ubicación actual con zoom 14. Con guard anti-duplicado (`m._recenterAdded`).
+- **Zonas sugeridas:** colección `ZONES` en la DB (`{id, ownerId, lat, lng, name, createdAt}`), en `seedDB` y normalizada por `migrateDB`. Botón "📍 Sugerir zona" en la vista del dueño activa el modo (cursor crosshair + hint); clic en el mapa → `prompt` del nombre → pin morado `.pin-zone`. Popup con nombre, "Zona sugerida por {dueño}" y botón Eliminar (solo autor o admin). Se dibujan en el mapa del dueño (`renderDiscovery`) y en el del paseador (`renderRequests`, sin eliminar).
+- **Fix de paso:** el marcador "Tú" del paseador se agregaba en cada `renderRequests` sin limpieza (fuga de marcadores); ahora se reutiliza via `walkerMeMark`. El del dueño también quedó con guard (`m._meMark`).
+- **TODO del repo:** nuevo `docs/TODO.md` con la revisión de verificación de identidad/antecedentes (estado del prototipo + 5 puntos a reemplazar con backend real) y la fase 13. Referenciado en `00-INDICE.md`.
+- Validación: `node --check` OK + harness de 15 aserciones (seed/migrate de zones, mePin, addRecenter, toggle/add/delete de zonas, persistencia en localStorage, popups dueño vs paseador). Sin deploy (pendiente de orden de Carlos).

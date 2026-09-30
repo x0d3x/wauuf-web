@@ -131,7 +131,9 @@ def snapshot(token, project, repo, tag, note):
 
     _, tree = post_json(token, "/repos/%s/git/trees" % repo, {"tree": entries})
     msg = "[snapshot %s] %s" % (tag, note or "nueva versión")
-    commit_payload = {"message": msg, "tree": tree["sha"],
+    # [skip ci]: el commit de versionado no debe disparar el workflow de
+    # GitHub Actions (el deploy ya ocurrió o no se desea; evita loops).
+    commit_payload = {"message": msg + " [skip ci]", "tree": tree["sha"],
                       "author": IDENT, "committer": IDENT}
     if base_sha:
         commit_payload["parents"] = [base_sha]

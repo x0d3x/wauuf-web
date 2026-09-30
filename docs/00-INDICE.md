@@ -27,6 +27,7 @@ sin backend real: persiste en `localStorage` del navegador. Se despliega como Cl
 | Saber qué funciona hoy y qué está simulado | `05-estado-actual.md` |
 | Planificar/implementar lo siguiente (fase 1, backend) | `06-roadmap.md` |
 | Respetar decisiones y convenciones de Carlos | `07-convenciones.md` |
+| Ver pendientes y notas operativas | `TODO.md` |
 
 ## Mapa del repositorio
 
