@@ -1,0 +1,49 @@
+# Deploy automático a Cloudflare + versionado en GitHub
+#
+# Se ejecuta en los servidores de GitHub: no requiere Python ni Node
+# instalados en los PCs del equipo. Basta con hacer `git push` a main.
+#
+# Requiere un secreto en el repo (Settings → Secrets and variables → Actions):
+#   CLOUDFLARE_API_TOKEN = token de la CUENTA DEL EQUIPO con la plantilla
+#                          "Edit Cloudflare Workers" de Cloudflare.
+# Opcional: CLOUDFLARE_ACCOUNT_ID si el token ve más de una cuenta.
+#
+# El token de GitHub lo provee Actions automáticamente (contents: write).
+
+name: Deploy a Cloudflare
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:  # botón "Run workflow" para desplegar a pedido
+
+permissions:
+  contents: write
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node (para esbuild)
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Deploy a Cloudflare + crear versión en GitHub
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ARGS="--project . --name wauuf-web --compatibility-date 2026-07-09 --repo ${{ github.repository }}"
+          if [ -n "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            ARGS="$ARGS --account-id $CLOUDFLARE_ACCOUNT_ID"
+          fi
+          python3 tools/deploy/cf_deploy.py $ARGS

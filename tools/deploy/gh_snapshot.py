@@ -69,7 +69,7 @@ def post_json(token, path, payload):
 def list_files(project):
     out = []
     for root, dirs, files in os.walk(project):
-        dirs[:] = [d for d in dirs if d not in SKIP_DIRS and not d.startswith(".")]
+        dirs[:] = [d for d in dirs if d not in SKIP_DIRS and (d == ".github" or not d.startswith("."))]
         for f in files:
             if f.endswith(SKIP_SUFFIXES) or f == ".DS_Store":
                 continue
@@ -129,7 +129,14 @@ def snapshot(token, project, repo, tag, note):
         _, blob = post_json(token, "/repos/%s/git/blobs" % repo, payload)
         entries.append({"path": rel, "mode": "100644", "type": "blob", "sha": blob["sha"]})
 
-    _, tree = post_json(token, "/repos/%s/git/trees" % repo, {"tree": entries})
+    try:
+        _, tree = post_json(token, "/repos/%s/git/trees" % repo, {"tree": entries})
+    except GHError as e:
+        if e.status == 403 and any(t["path"].startswith(".github/workflows") for t in entries):
+            sys.exit("GitHub 403: el token necesita el permiso 'Workflows: Read and write' para versionar .github/workflows/ "
+                     "(Settings -> Developer settings -> Personal access tokens -> Fine-grained tokens -> tu token -> "
+                     "Repository permissions -> Workflows -> Read and write -> Save).")
+        raise
     msg = "[snapshot %s] %s" % (tag, note or "nueva versión")
     # [skip ci]: el commit de versionado no debe disparar el workflow de
     # GitHub Actions (el deploy ya ocurrió o no se desea; evita loops).
