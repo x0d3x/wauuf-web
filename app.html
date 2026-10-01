@@ -642,7 +642,10 @@ tailwind.config = { theme: { extend: {
 
 <!-- ============ VISTA: PERFIL DE USUARIO ============ -->
 <section id="view-profile" class="view pt-6 max-w-2xl mx-auto">
-  <button onclick="backFromProfile()" class="font-bold text-sm hover:text-wauuf">← Volver</button>
+  <div class="flex items-center justify-between">
+    <button onclick="backFromProfile()" class="font-bold text-sm hover:text-wauuf">← Volver</button>
+    <button id="pfEditBtn" onclick="toggleEditProfile(true)" class="hidden btn-chunky bg-sol text-sm font-extrabold px-4 py-2 rounded-xl">✏️ Editar perfil</button>
+  </div>
   <div class="chunky rounded-3xl bg-white p-6 mt-3">
     <div class="flex flex-wrap gap-5 items-center">
       <img id="pfPhoto" class="avatar" style="width:112px;height:112px" alt="Foto de perfil">
@@ -668,10 +671,28 @@ tailwind.config = { theme: { extend: {
     <div id="pfExtras" class="mt-5"></div>
   </div>
 
+  <div id="editProfileCard" class="chunky rounded-3xl bg-white p-6 mt-5 hidden">
+    <h2 class="font-display font-semibold text-2xl">Editar mi perfil</h2>
+    <div class="flex items-center gap-3 mt-4">
+      <img id="pfPhotoPrev" class="w-16 h-16 rounded-full object-cover border-[3px] border-tinta bg-white" style="display:none" alt="Vista previa">
+      <label class="filebtn btn-chunky bg-sol text-sm font-extrabold px-4 py-2 rounded-xl">Cambiar foto<input type="file" id="pfPhotoInput" accept="image/*" onchange="previewPfPhoto(this)"></label>
+    </div>
+    <div class="grid md:grid-cols-2 gap-3 mt-3">
+      <div><label class="font-extrabold text-sm">Nombre *</label><input id="epName" class="field mt-1" maxlength="60"></div>
+      <div><label class="font-extrabold text-sm">Teléfono</label><input id="epPhone" class="field mt-1" placeholder="+56 9 …" maxlength="20"></div>
+    </div>
+    <label class="font-extrabold text-sm block mt-3">Presentación</label>
+    <textarea id="epBio" rows="3" class="field mt-1" maxlength="500" placeholder="Cuéntanos de ti…"></textarea>
+    <div class="flex gap-2 mt-4">
+      <button onclick="saveProfile()" class="btn-chunky bg-wauuf text-white font-extrabold px-6 py-2 rounded-xl text-sm">Guardar cambios</button>
+      <button onclick="toggleEditProfile(false)" class="btn-chunky bg-crema font-extrabold px-6 py-2 rounded-xl text-sm">Cancelar</button>
+    </div>
+  </div>
+
   <div id="dogsCard" class="chunky rounded-3xl bg-white p-6 mt-5 hidden">
     <div class="flex items-center justify-between">
       <h2 class="font-display font-semibold text-2xl">Mis perros</h2>
-      <button id="dogAddBtn" onclick="el('dogForm').classList.toggle('hidden')" class="hidden btn-chunky bg-sol text-sm font-extrabold px-4 py-2 rounded-xl">+ Agregar</button>
+      <button id="dogAddBtn" onclick="newDogForm()" class="hidden btn-chunky bg-sol text-sm font-extrabold px-4 py-2 rounded-xl">+ Agregar</button>
     </div>
     <div id="dogsList" class="grid sm:grid-cols-2 gap-3 mt-4"></div>
     <div id="dogForm" class="hidden mt-4 border-t-[3px] border-tinta/10 pt-4">
@@ -692,7 +713,7 @@ tailwind.config = { theme: { extend: {
         <div><label class="font-extrabold text-sm">Veterinario</label><input id="dgVetName" class="field mt-1" placeholder="Nombre de la clínica"></div>
         <div><label class="font-extrabold text-sm">Teléfono veterinario</label><input id="dgVetPhone" class="field mt-1" placeholder="+56 9 …"></div>
       </div>
-      <button onclick="addDog()" class="btn-chunky bg-wauuf text-white font-extrabold px-6 py-2 rounded-xl mt-3 text-sm">Guardar perro</button>
+      <button id="dogSaveBtn" onclick="saveDog()" class="btn-chunky bg-wauuf text-white font-extrabold px-6 py-2 rounded-xl mt-3 text-sm">Guardar perro</button>
     </div>
   </div>
 
@@ -928,6 +949,13 @@ function verifBadge(u) {
   if (lv === 'completo') return '<span class="vbadge ok" style="font-size:10px;padding:2px 8px">✓ Verificado</span>';
   if (lv === 'basico') return '<span class="vbadge pend" style="font-size:10px;padding:2px 8px">Verificación básica</span>';
   return '<span class="vbadge" style="font-size:10px;padding:2px 8px;background:#eee">En verificación</span>';
+}
+// Reseñas suspendidas: el usuario cambió su nombre y está revalidando identidad.
+// Se ocultan (no se borran) hasta que el admin apruebe su cédula.
+const revSus = u => !!(u && u.reviewsSuspended);
+function starsLine(u) {
+  if (revSus(u)) return 'Reseñas en revisión';
+  return u.reviews ? `★ ${u.rating.toFixed(1)} · ${u.reviews} reseñas` : 'Sin calificaciones aún';
 }
 function fmtFecha(ts) { return ts ? new Date(ts).toLocaleDateString('es-CL', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'; }
 
@@ -1451,6 +1479,8 @@ function migrateDB(d) {
     u.stats = Object.assign({ accepted: 0, rejected: 0, lateCancels: 0, strikes: 0, walksDone: 0, walksMonth: 0, tipsTotal: 0 }, u.stats || {});
     if (typeof u.plus !== 'boolean') u.plus = false;
     if (typeof u.penalized !== 'boolean') u.penalized = false;
+    if (u.role === 'walker' && typeof u.rate !== 'number') u.rate = 5500; // fase 15: tarifa editable
+    if (u.role === 'sitter' && (!u.sitter || typeof u.sitter !== 'object')) u.sitter = { rateHour: 5000, rateDay: 20000, rateWeek: 120000, includes: [], homeType: 'Casa con patio', comuna: '', homeDesc: '' };
     // Fase 12: aceptación de términos y privacidad (las cuentas antiguas no la registraron)
     if (!('legalAcceptedAt' in u)) u.legalAcceptedAt = null;
     if (!('legalVersion' in u)) u.legalVersion = null;
@@ -1467,6 +1497,7 @@ function migrateDB(d) {
       if (typeof u.sii !== 'boolean') u.sii = false;
       if (!u.graceUntil) u.graceUntil = Date.now() + CONF.graceDays * 864e5;
       if (typeof u.tenencia !== 'boolean') u.tenencia = false;
+      if (typeof u.reviewsSuspended !== 'boolean') u.reviewsSuspended = false; // reseñas ocultas mientras revalida identidad
     }
     if (u.role === 'walker' && !u.rate) {
       // Rescata la tarifa/hora desde el texto antiguo ("$6.000/hora") o usa el valor por defecto.
@@ -1849,7 +1880,7 @@ function renderDiscovery() {
   list.forEach(w => {
     const label = (w.name||'?').trim().split(/\s+/).map(x => x[0]).join('').slice(0,2).toUpperCase();
     ownerMarkers.push(L.marker([w.lat, w.lng], { icon: pin(`<span class="font-extrabold text-sm">${label}</span>`,'pin-w') }).addTo(m)
-      .bindPopup(`<div style="text-align:center;min-width:150px">${popupName(w.name, w.id)}<br>${w.rating ? '★ ' + w.rating.toFixed(1) + ' (' + w.reviews + ')' : 'Sin calificaciones'}${isUnderReview(w) ? '<br><span style="display:inline-block;margin-top:2px;background:#FEF3C7;border:2px solid #B45309;border-radius:999px;padding:1px 8px;font-size:10px;font-weight:800;color:#B45309">En revisión</span>' : ''}<br><b>Desde ${walkDesde(w, 30)}</b> · 30 min<br>${popupProfileBtn(w.id)}</div>`));
+      .bindPopup(`<div style="text-align:center;min-width:150px">${popupName(w.name, w.id)}<br>${revSus(w) ? 'Reseñas en revisión' : (w.rating ? '★ ' + w.rating.toFixed(1) + ' (' + w.reviews + ')' : 'Sin calificaciones')}${isUnderReview(w) ? '<br><span style="display:inline-block;margin-top:2px;background:#FEF3C7;border:2px solid #B45309;border-radius:999px;padding:1px 8px;font-size:10px;font-weight:800;color:#B45309">En revisión</span>' : ''}<br><b>Desde ${walkDesde(w, 30)}</b> · 30 min<br>${popupProfileBtn(w.id)}</div>`));
   });
   el('ownerCount').textContent = list.length;
   document.querySelectorAll('#radiusBtns .pill').forEach(b => b.classList.toggle('on', +b.dataset.r === radiusKm));
@@ -1859,7 +1890,7 @@ function renderDiscovery() {
         : `<div class="w-14 h-14 rounded-full bg-teal/30 border-[3px] border-tinta flex items-center justify-center font-display font-semibold text-lg">${(w.name||'?').trim().split(/\s+/).map(x=>x[0]).join('').slice(0,2).toUpperCase()}</div>`}
       <div class="flex-1">
         <div class="font-display font-semibold text-xl">${w.name} ${verifBadge(w)} ${tierBadge(w)}${reviewBadge(w)}</div>
-        <div class="text-xs font-bold text-tinta/50">${w.reviews ? `★ ${w.rating.toFixed(1)} · ${w.reviews} reseñas` : 'Sin calificaciones aún'}</div>
+        <div class="text-xs font-bold text-tinta/50">${starsLine(w)}</div>
         <div class="font-extrabold text-sm mt-1 flex items-center gap-1">${ic('pin','w-4 h-4')} ${w.d.toFixed(1).replace('.', ',')} km${w.extra ? ' · ' + w.extra.split('·')[0] : ''}</div>
         <div class="font-extrabold text-sm mt-0.5">Desde <span class="text-wauuf">${walkDesde(w, 30)}</span> <span class="text-tinta/50">· 30 min</span></div>
       </div>
@@ -1892,7 +1923,7 @@ function renderSitterDiscovery(m, sits) {
   sits.forEach(s => {
     const sd = s.sitter || {};
     ownerMarkers.push(L.marker([s.lat, s.lng], { icon: pin(ic('home','w-5 h-5'), 'pin-s') }).addTo(m)
-      .bindPopup(`<div style="text-align:center;min-width:160px">${popupName(s.name, s.id)}<br>${s.rating ? '★ ' + s.rating.toFixed(1) + ' (' + s.reviews + ')' : 'Sin calificaciones'}<br>${sd.rateDay ? '<b>' + fmt(sd.rateDay) + '</b>/día' : ''}${popupProfileBtn(s.id)}</div>`));
+      .bindPopup(`<div style="text-align:center;min-width:160px">${popupName(s.name, s.id)}<br>${revSus(s) ? 'Reseñas en revisión' : (s.rating ? '★ ' + s.rating.toFixed(1) + ' (' + s.reviews + ')' : 'Sin calificaciones')}<br>${sd.rateDay ? '<b>' + fmt(sd.rateDay) + '</b>/día' : ''}${popupProfileBtn(s.id)}</div>`));
   });
   el('sitterList').innerHTML = sits.length ? sits.map(s => {
     const sd = s.sitter || {};
@@ -1904,7 +1935,7 @@ function renderSitterDiscovery(m, sits) {
         : `<div class="w-14 h-14 rounded-full bg-teal/30 border-[3px] border-tinta flex items-center justify-center font-display font-semibold text-lg">${ini}</div>`}
       <div class="flex-1">
         <div class="font-display font-semibold text-xl">${s.name} ${verifBadge(s)} ${reviewBadge(s)}</div>
-        <div class="text-xs font-bold text-tinta/50">${s.reviews ? `★ ${s.rating.toFixed(1)} · ${s.reviews} reseñas` : 'Sin calificaciones aún'}</div>
+        <div class="text-xs font-bold text-tinta/50">${starsLine(s)}</div>
         <div class="font-extrabold text-sm mt-1 flex items-center gap-1">${ic('pin','w-4 h-4')} ${s.d.toFixed(1).replace('.', ',')} km${sd.comuna ? ' · ' + sd.comuna : ''}${sd.homeType ? ' · ' + sd.homeType : ''}</div>
         ${rates ? `<div class="text-xs font-extrabold text-teal mt-0.5">${rates}</div>` : ''}
         ${(sd.includes || []).length ? `<div class="flex flex-wrap gap-1 mt-1.5">${sd.includes.slice(0, 3).map(i => `<span class="vbadge ok" style="font-size:10px;padding:2px 8px">${i}</span>`).join('')}${sd.includes.length > 3 ? `<span class="text-xs font-bold text-tinta/50 self-center">+${sd.includes.length - 3} más</span>` : ''}</div>` : ''}
@@ -1969,7 +2000,7 @@ function renderFavs() {
         : `<div class="w-14 h-14 rounded-full bg-teal/30 border-[3px] border-tinta flex items-center justify-center font-display font-semibold text-lg">${(w.name || '?').charAt(0)}</div>`}
       <div class="flex-1">
         <div class="font-display font-semibold text-xl">${w.name} ${verifBadge(w)}</div>
-        <div class="text-xs font-bold text-tinta/50">${n} paseo${n > 1 ? 's' : ''} · último ${fmtFecha(last)}${w.rating ? ` · ★ ${w.rating.toFixed(1)}` : ''}</div>
+        <div class="text-xs font-bold text-tinta/50">${n} paseo${n > 1 ? 's' : ''} · último ${fmtFecha(last)}${(!revSus(w) && w.rating) ? ` · ★ ${w.rating.toFixed(1)}` : ''}</div>
       </div>
       <div class="flex flex-col gap-2 shrink-0">
         <button onclick="requestFavWalker('${w.id}')" class="btn-chunky bg-wauuf text-white text-sm font-extrabold px-4 py-2 rounded-xl">Solicitar</button>
@@ -3067,7 +3098,7 @@ function decideMGS(id, ok) {
 function renderWalkerHome() {
   const u = currentUser;
   el('walkerHello').textContent = 'Hola, ' + u.name.split(' ')[0];
-  el('walkerSub').innerHTML = (u.reviews ? `★ ${u.rating.toFixed(1)} · ${u.reviews} reseñas` : 'Completa tu perfil para recibir más solicitudes') + ' ' + tierBadge(u) + reviewBadge(u) + ' ' + verifBadge(u);
+  el('walkerSub').innerHTML = (revSus(u) ? 'Reseñas en revisión' : (u.reviews ? `★ ${u.rating.toFixed(1)} · ${u.reviews} reseñas` : 'Completa tu perfil para recibir más solicitudes')) + ' ' + tierBadge(u) + reviewBadge(u) + ' ' + verifBadge(u);
   el('reviewWarn').classList.toggle('hidden', !isUnderReview(u));
   // Fase 10: aviso de verificación incompleta
   const lv = verifLevel(u), vw = el('verifWarn');
@@ -3420,6 +3451,7 @@ function esc(s) { return (s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<':
 function decideDoc(id, ok) {
   const u = USERS[id]; if (!u) return;
   u.idDocOk = !!ok;
+  if (ok) u.reviewsSuspended = false; // identidad revalidada: se restauran las reseñas
   if (!ok) u.suspended = true;
   syncVerified(u); saveDB(); renderAdmin();
 }
@@ -3495,7 +3527,7 @@ function suspendWalker(i) {
 
 // ==================== REGISTRO Y PERFILES ====================
 // TODO(backend): persistir en Firestore (users/{id}, Storage para fotos, Cloud Function de verificación)
-let currentUser = null, regRoleVal = 'owner', regPhotoData = '', pfBack = 'view-login', pfUser = null, cmVal = 0, dogPhotoData = '';
+let currentUser = null, regRoleVal = 'owner', regPhotoData = '', pfBack = 'view-login', pfUser = null, cmVal = 0, dogPhotoData = '', editingDogId = null;
 
 const ROLE_LABEL = { owner:'Dueño', walker:'Paseador', sitter:'Pet sitter', admin:'Admin' };
 
@@ -3624,15 +3656,17 @@ function openProfile(id, back) {
     ? (verifLevel(u) === 'completo' ? 'Identidad, antecedentes y SII verificados' : verifLevel(u) === 'basico' ? 'Identidad verificada; antecedentes/SII pendientes' : 'Verificación de identidad en curso')
     : (u.verified ? 'Identidad verificada con documento nacional' : 'Verificación de identidad en curso');
   el('pfRole').textContent = ROLE_LABEL[u.role] || u.role;
-  el('pfStars').innerHTML = starRow(u.rating);
-  el('pfRating').textContent = u.reviews ? `${u.rating.toFixed(1)} · ${u.reviews} calificaciones` : 'Sin calificaciones aún';
+  el('pfStars').innerHTML = revSus(u) ? '' : starRow(u.rating);
+  el('pfRating').textContent = revSus(u) ? 'Reseñas en revisión' : (u.reviews ? `${u.rating.toFixed(1)} · ${u.reviews} calificaciones` : 'Sin calificaciones aún');
   el('pfExtra').innerHTML = [u.extra, u.phone ? 'Tel: ' + phoneFor(u.id) : '', u.email || ''].filter(Boolean).join('<br>');
   el('pfBio').textContent = u.bio || '';
   const showReport = currentUser && currentUser.id !== u.id && (u.role === 'walker' || u.role === 'sitter');
   el('pfReport').classList.toggle('hidden', !showReport);
   if (showReport) el('pfReport').textContent = u.role === 'sitter' ? 'Reportar pet sitter' : 'Reportar paseador';
   const total = Object.values(u.dist).reduce((a,b) => a+b, 0);
-  el('pfDist').innerHTML = [5,4,3,2,1].map(s => {
+  el('pfDist').innerHTML = revSus(u)
+    ? `<div class="text-xs font-bold text-tinta/40 py-2">Distribución en revisión mientras se revalida la identidad.</div>`
+    : [5,4,3,2,1].map(s => {
     const pct = total ? Math.round(u.dist[s]/total*100) : 0;
     return `<div class="flex items-center gap-2 text-xs font-extrabold"><span class="w-8">${s} ★</span><div class="bar flex-1"><div style="width:${pct}%"></div></div><span class="w-10 text-right">${pct}%</span></div>`;
   }).join('');
@@ -3641,7 +3675,120 @@ function openProfile(id, back) {
   renderProfileExtras(u);
   cmVal = 0; paintCmStars();
   el('cmName').value = ''; el('cmText').value = '';
+  el('editProfileCard').classList.add('hidden');
+  el('pfEditBtn').classList.toggle('hidden', !(currentUser && currentUser.id === u.id));
   go('view-profile');
+}
+// ==================== EDITAR PERFIL (fase 15) ====================
+const SITTER_INCLUDES = ['Comida incluida', 'Paseos diarios incluidos', 'Medicación si la necesita', 'Reporte con fotos', 'Recogida y entrega a domicilio', 'Baño y aseo', 'Casa con patio', 'Compañía 24/7'];
+const cleanTxt = s => (s || '').replace(/[<>"']/g, '').trim();
+let pfEditPhotoData = '', tmpEditSitLoc = null;
+function toggleEditProfile(show) {
+  const u = pfUser;
+  if (!u || !currentUser || currentUser.id !== u.id) return;
+  el('editProfileCard').classList.toggle('hidden', !show);
+  if (show) {
+    pfEditPhotoData = '';
+    el('epName').value = u.name || '';
+    el('epPhone').value = u.phone || '';
+    el('epBio').value = u.bio || '';
+    el('pfPhotoInput').value = '';
+    el('pfPhotoPrev').style.display = 'none';
+    el('editProfileCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+}
+async function previewPfPhoto(input) {
+  const f = input.files && input.files[0]; if (!f) return;
+  const dataUrl = await compressImage(f);
+  if (!dataUrl) { alert('No se pudo procesar la imagen.'); input.value = ''; return; }
+  pfEditPhotoData = dataUrl;
+  el('pfPhotoPrev').src = dataUrl; el('pfPhotoPrev').style.display = 'block';
+}
+function saveProfile() {
+  const u = pfUser;
+  if (!u || !currentUser || currentUser.id !== u.id) return;
+  const name = el('epName').value.trim();
+  if (!name) { alert('El nombre no puede quedar vacío'); return; }
+  const newName = cleanTxt(name).slice(0, 60);
+  const nameChanged = newName !== (u.name || '');
+  u.name = newName;
+  u.phone = cleanTxt(el('epPhone').value).slice(0, 20);
+  u.bio = el('epBio').value.trim().slice(0, 500);
+  if (pfEditPhotoData) u.photo = pfEditPhotoData;
+  // Si un paseador/sitter con verificación avanzada cambia su nombre, la verificación
+  // (RUT + cédula + antecedentes + SII) se hizo contra el nombre anterior: queda inconsistente
+  // y se resetea completa. Vuelve a "En verificación" con período de gracia reiniciado.
+  // Las calificaciones NO se tocan: van atadas a la cuenta, borrarlas permitiría lavar reputación.
+  let verifReset = false;
+  if (nameChanged && (u.role === 'walker' || u.role === 'sitter') && (u.rutOk || u.idDocOk)) {
+    u.rutOk = false; u.idDocOk = false; u.bgOk = false; u.bgAt = null; u.sii = false;
+    u.graceUntil = Date.now() + CONF.graceDays * 864e5;
+    u.reviewsSuspended = true; // reseñas ocultas hasta que el admin revalide la identidad
+    verifReset = true;
+  }
+  saveDB();
+  toggleEditProfile(false);
+  openProfile(u.id);
+  if (verifReset) setTimeout(() => alert('Cambiaste tu nombre: tu verificación (RUT, identidad, antecedentes y SII) quedó pendiente hasta que el admin la revalide. Tus reseñas quedarán ocultas hasta entonces.'), 300);
+}
+function saveWalkerRate() {
+  const u = pfUser;
+  if (!u || !currentUser || currentUser.id !== u.id || u.role !== 'walker') return;
+  const rate = Math.min(15000, Math.max(5000, +el('epRate').value || 5500));
+  u.rate = rate;
+  const tag = fmt(rate) + '/hora';
+  u.extra = /\$[\d.]+\/hora/.test(u.extra || '') ? u.extra.replace(/\$[\d.]+\/hora/, tag) : ((u.extra ? u.extra + ' · ' : '') + tag);
+  saveDB();
+  openProfile(u.id);
+}
+function sitterUpdateLocation() {
+  const u = pfUser;
+  if (!u || !currentUser || currentUser.id !== u.id || u.role !== 'sitter') return;
+  if (!navigator.geolocation) { alert('Tu navegador no soporta geolocalización'); return; }
+  el('epLocStatus').textContent = 'Obteniendo ubicación…';
+  navigator.geolocation.getCurrentPosition(
+    p => { tmpEditSitLoc = { lat: +p.coords.latitude.toFixed(5), lng: +p.coords.longitude.toFixed(5) }; el('epLocStatus').textContent = `Ubicación actualizada ✓ (${tmpEditSitLoc.lat}, ${tmpEditSitLoc.lng})`; },
+    () => { el('epLocStatus').textContent = ''; alert('No pudimos obtener tu ubicación.'); },
+    { timeout: 10000 });
+}
+async function submitReverif() {
+  const u = pfUser;
+  if (!u || !currentUser || currentUser.id !== u.id || (u.role !== 'walker' && u.role !== 'sitter')) return;
+  const rutRaw = el('epRut').value.trim();
+  if (!rutRaw || !rutValido(rutRaw)) { alert('Ingresa un RUT válido'); return; }
+  const docF = await readFileDataURL('epDoc');
+  if (!docF) { alert('Sube la foto de tu cédula'); return; }
+  const bgF = await readFileDataURL('epBg');
+  if (!bgF) { alert('Sube tus antecedentes'); return; }
+  u.rut = fmtRut(rutRaw); u.rutOk = true;
+  u.idDocOk = false; u.idDocName = docF.name; u.idDocData = docF.dataUrl;
+  u.bgOk = false; u.bgAt = Date.now(); u.bgName = bgF.name; u.bgData = bgF.dataUrl;
+  u.sii = el('epSii').checked;
+  u.graceUntil = Date.now() + CONF.graceDays * 864e5;
+  saveDB();
+  openProfile(u.id);
+  setTimeout(() => alert('Documentos enviados. Quedaste "En verificación" hasta que el admin los revise.'), 300);
+}
+function saveSitter() {
+  const u = pfUser;
+  if (!u || !currentUser || currentUser.id !== u.id || u.role !== 'sitter') return;
+  u.sitter = u.sitter || {};
+  u.sitter.rateHour = Math.max(0, +el('epRateH').value || 0);
+  u.sitter.rateDay = Math.max(0, +el('epRateD').value || 0);
+  u.sitter.rateWeek = Math.max(0, +el('epRateW').value || 0);
+  u.sitter.includes = [...document.querySelectorAll('#epIncludes input:checked')].map(c => c.value);
+  u.sitter.homeType = el('epHomeType').value;
+  u.sitter.comuna = cleanTxt(el('epComuna').value).slice(0, 60);
+  u.sitter.homeDesc = el('epHomeDesc').value.trim().slice(0, 500);
+  if (tmpEditSitLoc) {
+    u.lat = tmpEditSitLoc.lat; u.lng = tmpEditSitLoc.lng;
+    u.sitter.lat = tmpEditSitLoc.lat; u.sitter.lng = tmpEditSitLoc.lng;
+    tmpEditSitLoc = null;
+  }
+  const tag = u.sitter.rateDay ? fmt(u.sitter.rateDay) + '/día' : 'tarifas por definir';
+  u.extra = /\$[\d.]+\/día/.test(u.extra || '') ? u.extra.replace(/\$[\d.]+\/día/, tag) : ((u.extra ? u.extra + ' · ' : '') + tag);
+  saveDB();
+  openProfile(u.id);
 }
 // ==================== EXTRAS DE PERFIL ====================
 function renderProfileExtras(u) {
@@ -3649,6 +3796,21 @@ function renderProfileExtras(u) {
   if (!box) return;
   const own = currentUser && currentUser.id === u.id;
   let html = '';
+  // Si quedó "En verificación" (ej: cambió su nombre y se reseteó), el paseador/sitter
+  // puede reenviar sus documentos desde su propio perfil para que el admin los revise.
+  if (own && (u.role === 'walker' || u.role === 'sitter') && verifLevel(u) === 'pendiente') {
+    html += `<div class="chunky rounded-2xl bg-white p-4 mt-3">
+      <div class="font-extrabold">Completa tu verificación</div>
+      <div class="text-xs font-bold text-tinta/50 mt-0.5 mb-2">Tu cuenta está "En verificación". Reenvía tus documentos para que el admin los revise.</div>
+      <div><label class="font-extrabold text-sm">RUT *</label><input id="epRut" class="field mt-1" placeholder="12.345.678-9" value="${u.rut || ''}"></div>
+      <div class="grid grid-cols-2 gap-2 mt-3">
+        <label class="filebtn chunky rounded-2xl bg-crema px-3 py-2 text-center font-bold text-xs cursor-pointer">Cédula *<input type="file" id="epDoc" accept="image/*"></label>
+        <label class="filebtn chunky rounded-2xl bg-crema px-3 py-2 text-center font-bold text-xs cursor-pointer">Antecedentes *<input type="file" id="epBg" accept="image/*,.pdf"></label>
+      </div>
+      <label class="flex items-start gap-2 mt-3 text-xs font-bold cursor-pointer"><input type="checkbox" id="epSii" class="accent-[#FF7A1A] w-4 h-4 mt-0.5 shrink-0"${u.sii ? ' checked' : ''}><span>Tengo inicio de actividades en el SII</span></label>
+      <button onclick="submitReverif()" class="btn-chunky bg-wauuf text-white font-extrabold px-5 py-2 rounded-xl mt-3 text-sm">Enviar a verificación</button>
+    </div>`;
+  }
   if (u.role === 'walker') {
     const t = walkerTier(u), st = walkerStats(u);
     const n = walksThisMonth(u.id), nx = nextTier(u);
@@ -3670,13 +3832,22 @@ function renderProfileExtras(u) {
     }
     html += `</div>`;
     html += `<div class="chunky rounded-2xl bg-white p-4 mt-3">
-      <div class="font-extrabold">Tarifas</div>
+      <div class="flex items-center justify-between">
+        <div class="font-extrabold">Tarifas</div>
+        ${own ? `<button onclick="el('rateForm').classList.toggle('hidden')" class="btn-chunky bg-sol text-xs font-extrabold px-3 py-1.5 rounded-xl">✏️ Editar</button>` : ''}
+      </div>
       <div class="text-xs font-bold text-tinta/50 mt-0.5 mb-2">El paseador define su tarifa por hora; el precio final depende de la duración.</div>
       <div class="grid grid-cols-3 gap-2 text-center">
         <div class="bg-crema rounded-xl border-2 border-tinta/10 p-2"><div class="text-xs font-bold text-tinta/50">30 min</div><div class="font-extrabold">Desde ${walkDesde(u, 30)}</div></div>
         <div class="bg-crema rounded-xl border-2 border-tinta/10 p-2"><div class="text-xs font-bold text-tinta/50">60 min</div><div class="font-extrabold">Desde ${walkDesde(u, 60)}</div></div>
         <div class="bg-crema rounded-xl border-2 border-tinta/10 p-2"><div class="text-xs font-bold text-tinta/50">90 min</div><div class="font-extrabold">Desde ${walkDesde(u, 90)}</div></div>
       </div>
+      ${own ? `<div id="rateForm" class="hidden mt-3 border-t-[3px] border-tinta/10 pt-3">
+        <label class="font-extrabold text-sm">Tarifa por hora: <span id="epRateLabel" class="text-wauuf"></span></label>
+        <input type="range" id="epRate" min="5000" max="15000" step="500" class="w-full accent-[#FF7A1A]" oninput="el('epRateLabel').textContent=fmt(+this.value)">
+        <div class="flex justify-between text-xs font-bold text-tinta/50"><span>$5.000</span><span>$15.000</span></div>
+        <button onclick="saveWalkerRate()" class="btn-chunky bg-wauuf text-white font-extrabold px-5 py-2 rounded-xl mt-2 text-sm">Guardar tarifa</button>
+      </div>` : ''}
     </div>`;
     if (!own && currentUser && currentUser.role === 'owner') {
       html += `<button onclick="requestMeetGreet('${u.id}')" class="btn-chunky bg-teal text-white font-extrabold px-5 py-2.5 rounded-2xl mt-3 text-sm w-full">Agendar Meet &amp; Greet gratis (15 min)</button>`;
@@ -3694,12 +3865,41 @@ function renderProfileExtras(u) {
   if (u.role === 'sitter') {
     const s = u.sitter || {};
     html += `<div class="chunky rounded-2xl bg-crema p-4">
-      <div class="font-extrabold">Tarifas del servicio</div>
+      <div class="flex items-center justify-between">
+        <div class="font-extrabold">Tarifas del servicio</div>
+        ${own ? `<button onclick="el('sitterForm').classList.toggle('hidden')" class="btn-chunky bg-sol text-xs font-extrabold px-3 py-1.5 rounded-xl">✏️ Editar</button>` : ''}
+      </div>
       <div class="grid grid-cols-3 gap-2 mt-2 text-center">
         <div class="bg-white rounded-xl border-2 border-tinta/10 p-2"><div class="text-xs font-bold text-tinta/50">Hora</div><div class="font-extrabold">${s.rateHour ? fmt(s.rateHour) : '—'}</div></div>
         <div class="bg-white rounded-xl border-2 border-tinta/10 p-2"><div class="text-xs font-bold text-tinta/50">Día</div><div class="font-extrabold">${s.rateDay ? fmt(s.rateDay) : '—'}</div></div>
         <div class="bg-white rounded-xl border-2 border-tinta/10 p-2"><div class="text-xs font-bold text-tinta/50">Semana</div><div class="font-extrabold">${s.rateWeek ? fmt(s.rateWeek) : '—'}</div></div>
-      </div></div>`;
+      </div>
+      ${own ? `<div id="sitterForm" class="hidden mt-3 border-t-[3px] border-tinta/10 pt-3 text-left">
+        <div class="grid grid-cols-3 gap-2">
+          <div><label class="font-bold text-xs">Por hora</label><input id="epRateH" type="number" min="2000" max="15000" step="500" class="field mt-1"></div>
+          <div><label class="font-bold text-xs">Por día</label><input id="epRateD" type="number" min="15000" max="60000" step="1000" class="field mt-1"></div>
+          <div><label class="font-bold text-xs">Por semana</label><input id="epRateW" type="number" min="80000" max="300000" step="5000" class="field mt-1"></div>
+        </div>
+        <div class="font-extrabold text-sm mt-3">¿Qué incluye tu servicio?</div>
+        <div class="grid grid-cols-2 gap-2 mt-2 text-sm font-bold" id="epIncludes">
+          ${SITTER_INCLUDES.map(o => `<label class="flex items-center gap-2 chunky rounded-xl bg-white px-3 py-2 cursor-pointer"><input type="checkbox" value="${o}" class="accent-[#FF7A1A] w-4 h-4 shrink-0">${o.replace(' a domicilio', '')}</label>`).join('')}
+        </div>
+        <div class="grid md:grid-cols-2 gap-3 mt-3">
+          <div><label class="font-bold text-xs">Tipo de lugar</label>
+            <select id="epHomeType" class="field mt-1">
+              <option>Casa con patio</option><option>Casa sin patio</option><option>Departamento</option><option>Local / guardería</option>
+            </select></div>
+          <div><label class="font-bold text-xs">Comuna</label><input id="epComuna" class="field mt-1" maxlength="60" placeholder="Ej: Ñuñoa, Santiago"></div>
+        </div>
+        <label class="font-bold text-xs block mt-3">Descripción del lugar</label>
+        <textarea id="epHomeDesc" rows="2" class="field mt-1" maxlength="500"></textarea>
+        <div class="mt-3 flex items-center gap-2 flex-wrap">
+          <button type="button" onclick="sitterUpdateLocation()" class="btn-chunky bg-teal text-white text-sm font-extrabold px-4 py-2 rounded-xl">📍 Actualizar mi ubicación</button>
+          <span id="epLocStatus" class="text-xs font-extrabold text-teal"></span>
+        </div>
+        <button onclick="saveSitter()" class="btn-chunky bg-wauuf text-white font-extrabold px-5 py-2 rounded-xl mt-3 text-sm">Guardar cambios</button>
+      </div>` : ''}
+      </div>`;
     if ((s.includes || []).length) {
       html += `<div class="chunky rounded-2xl bg-white p-4 mt-3"><div class="font-extrabold">Qué incluye el servicio</div>
         <div class="flex flex-wrap gap-2 mt-2">${s.includes.map(i => `<span class="vbadge ok">${i}</span>`).join('')}</div></div>`;
@@ -3718,6 +3918,23 @@ function renderProfileExtras(u) {
   }
   box.innerHTML = html;
   if (u.role === 'sitter' && u.lat != null && el('sitterMap')) setTimeout(() => initSitterProfileMap(u), 80);
+  // Fase 15: pre-llenar formularios de edición con los valores actuales
+  if (own && u.role === 'walker' && el('epRate')) {
+    el('epRate').value = u.rate || 5500;
+    el('epRateLabel').textContent = fmt(u.rate || 5500);
+  }
+  if (own && u.role === 'sitter' && el('epRateH')) {
+    const s = u.sitter || {};
+    el('epRateH').value = s.rateHour || 5000;
+    el('epRateD').value = s.rateDay || 20000;
+    el('epRateW').value = s.rateWeek || 120000;
+    el('epHomeType').value = s.homeType || 'Casa con patio';
+    el('epComuna').value = s.comuna || '';
+    el('epHomeDesc').value = s.homeDesc || '';
+    document.querySelectorAll('#epIncludes input').forEach(c => { c.checked = (s.includes || []).includes(c.value); });
+    tmpEditSitLoc = null;
+    el('epLocStatus').textContent = u.lat != null ? `Ubicación actual: ${u.lat}, ${u.lng} (aprox.)` : 'Sin ubicación definida';
+  }
 }
 let sitterMapMarker = null;
 function initSitterProfileMap(u) {
@@ -3774,18 +3991,47 @@ function previewDogPhoto(input) {
   };
   rd.readAsDataURL(f);
 }
-function addDog() {
+function clearDogForm() {
+  editingDogId = null;
+  el('dogSaveBtn').textContent = 'Guardar perro';
+  dogPhotoData = '';
+  ['dgName', 'dgBreed', 'dgDesc', 'dgHealth', 'dgTemper', 'dgVetName', 'dgVetPhone'].forEach(id => el(id).value = '');
+  el('dgPhoto').value = '';
+  el('dogPhotoPrev').style.display = 'none'; el('dogPhotoPh').style.display = 'flex';
+}
+function newDogForm() {
+  clearDogForm();
+  el('dogForm').classList.toggle('hidden');
+}
+function editDog(dogId) {
+  const d = (pfUser.dogs || []).find(x => x.id === dogId);
+  if (!d) return;
+  clearDogForm();
+  editingDogId = dogId;
+  el('dgName').value = d.name || ''; el('dgBreed').value = d.breed || ''; el('dgDesc').value = d.desc || '';
+  el('dgHealth').value = d.health || ''; el('dgTemper').value = d.temper || '';
+  el('dgVetName').value = d.vetName || ''; el('dgVetPhone').value = d.vetPhone || '';
+  dogPhotoData = d.photo || '';
+  if (d.photo) { el('dogPhotoPrev').src = d.photo; el('dogPhotoPrev').style.display = 'block'; el('dogPhotoPh').style.display = 'none'; }
+  el('dogSaveBtn').textContent = 'Guardar cambios';
+  el('dogForm').classList.remove('hidden');
+  el('dogForm').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function saveDog() {
   const name = el('dgName').value.trim();
   if (!name) { alert('Ponle un nombre a tu perro'); return; }
-  const d = { id: 'd' + Date.now(), name, breed: el('dgBreed').value.trim(), desc: el('dgDesc').value.trim(),
-    photo: dogPhotoData, health: el('dgHealth').value.trim(), temper: el('dgTemper').value.trim(),
-    vetName: el('dgVetName').value.trim(), vetPhone: el('dgVetPhone').value.trim(), petCode: genPetCode() };
+  const data = { name: cleanTxt(name).slice(0, 60), breed: cleanTxt(el('dgBreed').value).slice(0, 60),
+    desc: el('dgDesc').value.trim().slice(0, 500), photo: dogPhotoData,
+    health: el('dgHealth').value.trim().slice(0, 200), temper: el('dgTemper').value.trim().slice(0, 200),
+    vetName: cleanTxt(el('dgVetName').value).slice(0, 60), vetPhone: cleanTxt(el('dgVetPhone').value).slice(0, 20) };
   pfUser.dogs = pfUser.dogs || [];
-  pfUser.dogs.push(d);
-  dogPhotoData = '';
-  el('dgName').value = ''; el('dgBreed').value = ''; el('dgDesc').value = ''; el('dgPhoto').value = '';
-  el('dgHealth').value = ''; el('dgTemper').value = ''; el('dgVetName').value = ''; el('dgVetPhone').value = '';
-  el('dogPhotoPrev').style.display = 'none'; el('dogPhotoPh').style.display = 'flex';
+  if (editingDogId) {
+    const d = pfUser.dogs.find(x => x.id === editingDogId);
+    if (d) Object.assign(d, data);
+  } else {
+    pfUser.dogs.push(Object.assign({ id: 'd' + Date.now(), petCode: genPetCode() }, data));
+  }
+  clearDogForm();
   renderDogs();
   saveDB();
 }
@@ -3810,7 +4056,10 @@ function renderDogs() {
         <div class="flex-1"><div class="font-extrabold">${d.name}</div>
           <div class="text-xs font-bold text-tinta/50">${d.breed || 'Raza no indicada'}</div>
           ${d.desc ? `<div class="text-xs font-semibold text-tinta/60 mt-0.5">${d.desc}</div>` : ''}</div>
-        ${own ? `<button onclick="delDog('${d.id}')" class="text-red-500 font-extrabold text-xl" title="Eliminar">×</button>` : ''}
+        ${own ? `<div class="flex flex-col items-center gap-0.5">
+          <button onclick="editDog('${d.id}')" class="text-wauuf font-extrabold text-base leading-none" title="Editar">✏️</button>
+          <button onclick="delDog('${d.id}')" class="text-red-500 font-extrabold text-xl leading-none" title="Eliminar">×</button>
+        </div>` : ''}
       </div>
       <div class="mt-2 text-xs font-semibold text-tinta/60 space-y-0.5">
         ${d.health ? `<div><b class="text-tinta">Salud:</b> ${d.health}</div>` : ''}
@@ -3865,6 +4114,11 @@ function submitReport() {
 }
 
 function renderComments() {
+  if (revSus(pfUser)) {
+    el('pfCount').textContent = '';
+    el('pfComments').innerHTML = `<div class="text-center font-bold text-tinta/40 py-6">Reseñas en revisión.<br><span class="text-xs">El usuario actualizó su nombre y está revalidando su identidad.</span></div>`;
+    return;
+  }
   const list = COMMENTS[pfUser.id] || [];
   el('pfCount').textContent = `(${list.length})`;
   el('pfComments').innerHTML = list.length ? list.map(c => {
