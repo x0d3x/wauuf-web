@@ -409,9 +409,13 @@ tailwind.config = { theme: { extend: {
     <div class="font-display font-semibold text-xl mb-2">Detalle del pago</div>
     <div class="space-y-1 font-bold text-sm">
       <div class="flex justify-between"><span id="payDesc">Paseo</span><span id="payTotal">$5.500</span></div>
-      <div class="flex justify-between text-tinta/50"><span id="payFeeLabel">Comisión Wauuf (20%)</span><span id="payFee">$1.100</span></div>
+      <div class="flex justify-between text-tinta/50"><span>Cargo por servicio</span><span id="payFeeSvc">$500</span></div>
+      <div class="flex justify-between font-extrabold"><span>Cobrado al dueño</span><span id="payOwnerTotal">$6.000</span></div>
+      <div class="flex justify-between text-tinta/50"><span id="payFeeLabel">Comisión Wauuf (15%)</span><span id="payFee">$825</span></div>
+      <div class="flex justify-between text-tinta/50"><span>Retención impuesto (15,25%)</span><span id="payTax">$711</span></div>
       <div id="payTipRow" class="hidden flex justify-between text-tinta/50"><span>Propina</span><span id="payTip">$0</span></div>
-      <div class="flex justify-between text-teal"><span>Paseador recibe</span><span id="payOut">$4.400</span></div>
+      <div class="flex justify-between text-teal"><span>Paseador recibe</span><span id="payOut">$3.964</span></div>
+      <p class="text-[11px] font-bold text-tinta/40 pt-1">La comisión incluye IVA (lo absorbe Wauuf) y la boleta del paseador no lleva IVA: solo se retiene el impuesto.</p>
     </div>
   </div>
   <div id="tipBlock" class="chunky rounded-2xl bg-white p-5 mt-4">
@@ -453,6 +457,7 @@ tailwind.config = { theme: { extend: {
   </div>
   <div id="verifWarn" class="hidden chunky rounded-2xl bg-amber-100 border-amber-500 p-4 mt-4 text-sm font-bold text-tinta/80"></div>
   <div id="taxHoldWarn" class="hidden chunky rounded-2xl bg-red-100 p-4 mt-4 text-sm font-bold text-tinta/80"></div>
+  <div id="earnPanel" class="chunky rounded-2xl bg-teal/10 p-4 mt-4 text-sm font-bold text-tinta/80"></div>
   <div id="walkerOff" class="chunky rounded-3xl bg-white p-10 mt-6 text-center">
     <div class="flex justify-center text-tinta/30" data-ic="paw" data-icc="w-14 h-14"></div>
     <p class="font-bold text-tinta/60 mt-3">Estás desconectado. Actívate para ver dueños buscando paseo cerca tuyo.</p>
@@ -867,7 +872,9 @@ const CENTER = { lat: -33.4300, lng: -70.6120 }; // Providencia, Santiago
 // TODO(backend): persistir CONF en Firestore y exponer edición solo a rol admin.
 const CONF = {
   autoReleaseH: 24,        // horas antes de liberar automáticamente un pago retenido
-  commission: 0.20,        // comisión base Wauuf (los niveles la ajustan; ver walkerTier)
+  commission: 0.15,        // comisión base Wauuf 15% (fase 14: la ajustan los niveles de lealtad; ver walkerTier)
+  serviceFee: 500,         // cargo por servicio que paga el dueño; no reduce lo que recibe el paseador
+  gatewayRate: 0.0289,     // comisión pasarela tipo Flow 2,89% + IVA (informativa en el prototipo)
   retentionCL: 0.1525,     // retención SII a independientes 2026 (16% 2027, 17% 2028 por Ley 21.133)
   ivaCL: 0.19,             // IVA Chile, aplica sobre la comisión de intermediación
   graceDays: 30,           // gracia para completar verificación (antecedentes + SII) tras el registro
@@ -1103,7 +1110,7 @@ function seedDB() {
     rate: 6000,
     extra: '6 años de experiencia · $6.000/hora',
     dist: { 5: 38, 4: 3, 3: 1, 2: 0, 1: 0 },
-    stats: { accepted: 48, rejected: 5, lateCancels: 1, strikes: 0, walksDone: 42, tipsTotal: 36500 },
+    stats: { accepted: 48, rejected: 5, lateCancels: 1, strikes: 0, walksDone: 42, walksMonth: 32, tipsTotal: 36500 },
   }));
   add(mk('u_w_sofia', 'Sofía Castro', 'sofia.castro@mail.cl', '+56 9 7456 3344', 'walker', {
     photo: AV('women/65'), rut: '19.123.456-1', online: true, lat: -33.4330, lng: -70.6180,
@@ -1111,7 +1118,7 @@ function seedDB() {
     rate: 5500,
     extra: '4 años de experiencia · $5.500/hora',
     dist: { 5: 30, 4: 4, 3: 0, 2: 0, 1: 0 },
-    stats: { accepted: 38, rejected: 3, lateCancels: 0, strikes: 0, walksDone: 34, tipsTotal: 28900 },
+    stats: { accepted: 38, rejected: 3, lateCancels: 0, strikes: 0, walksDone: 34, walksMonth: 22, tipsTotal: 28900 },
   }));
   add(mk('u_w_tomas', 'Tomás Silva', 'tomas.silva@mail.cl', '+56 9 7567 4455', 'walker', {
     photo: AV('men/36'), rut: '17.987.654-K', online: true, lat: -33.4270, lng: -70.6080,
@@ -1119,7 +1126,7 @@ function seedDB() {
     rate: 5000,
     extra: '3 años de experiencia · $5.000/hora',
     dist: { 5: 18, 4: 3, 3: 1, 2: 0, 1: 0 },
-    stats: { accepted: 25, rejected: 4, lateCancels: 1, strikes: 0, walksDone: 22, tipsTotal: 12400 },
+    stats: { accepted: 25, rejected: 4, lateCancels: 1, strikes: 0, walksDone: 22, walksMonth: 12, tipsTotal: 12400 },
   }));
   add(mk('u_w_benjamin', 'Benjamín Torres', 'benjamin.torres@mail.cl', '+56 9 7678 5566', 'walker', {
     photo: AV('men/41'), rut: '16.234.567-2', online: true, lat: -33.4360, lng: -70.6140,
@@ -1441,7 +1448,7 @@ function migrateDB(d) {
   d.meetgreets = d.meetgreets || [];
   if (!Array.isArray(d.zones)) d.zones = []; // fase 13: zonas sugeridas por dueños
   Object.values(d.users || {}).forEach(u => {
-    u.stats = Object.assign({ accepted: 0, rejected: 0, lateCancels: 0, strikes: 0, walksDone: 0, tipsTotal: 0 }, u.stats || {});
+    u.stats = Object.assign({ accepted: 0, rejected: 0, lateCancels: 0, strikes: 0, walksDone: 0, walksMonth: 0, tipsTotal: 0 }, u.stats || {});
     if (typeof u.plus !== 'boolean') u.plus = false;
     if (typeof u.penalized !== 'boolean') u.penalized = false;
     // Fase 12: aceptación de términos y privacidad (las cuentas antiguas no la registraron)
@@ -1475,6 +1482,7 @@ function migrateDB(d) {
   });
   (d.bookings || []).forEach(b => {
     if (typeof b.tip !== 'number') b.tip = 0;
+    if (typeof b.fee !== 'number') b.fee = CONF.serviceFee; // fase 14: cargo por servicio
     if (!b.payout) b.payout = b.status === 'done' ? 'released' : 'held';
     b.card = null; // Wauuf Card removida en esta fase (sin presupuesto para tarjetas)
     if (!('cancel' in b)) b.cancel = null;
@@ -1532,14 +1540,39 @@ let REQ_FILTERED = [];
 const CHATS = DB.chats;         // "ownerId_proId" -> {id,ownerId,proId,msgs:[{from,text,at}],blockedBy,reports:[]}
 const ZONES = DB.zones;         // [{id,ownerId,lat,lng,name,createdAt}] zonas sugeridas por dueños (fase 13)
 
-// ==================== NIVELES DE PASEADOR ====================
-// Comisión por nivel: mientras mejor el desempeño, menor la comisión (retención estilo Uber Pro).
+// ==================== NIVELES DE LEALTAD (FASE 14: "COMISIÓN JUSTA") ====================
+// Comisión por volumen mensual en la app: mientras más paseos hace el paseador, menor la comisión.
+// Anti-fuga: al que se va por fuera le baja el volumen mensual y le vuelve a subir la comisión.
+// El IVA de la comisión lo absorbe Wauuf (no se traspasa al paseador); la BTE del paseador no lleva IVA.
 const TIERS = [
-  { id: 'diamond', name: 'Diamante', comm: 0.12, minRating: 4.9, minAccept: 0.85, maxCancel: 0.04, minWalks: 30, color: '#7C5CFF' },
-  { id: 'gold',    name: 'Oro',      comm: 0.15, minRating: 4.8, minAccept: 0.80, maxCancel: 0.06, minWalks: 15, color: '#C9930A' },
-  { id: 'silver',  name: 'Plata',    comm: 0.18, minRating: 4.7, minAccept: 0.70, maxCancel: 0.10, minWalks: 5,  color: '#8A94A6' },
-  { id: 'bronze',  name: 'Bronce',   comm: 0.20, minRating: 0,   minAccept: 0,    maxCancel: 1,    minWalks: 0,  color: '#B4703A' },
+  { id: 'diamond', name: 'Diamante', comm: 0.12, minMonthly: 30, color: '#7C5CFF' },
+  { id: 'gold',    name: 'Oro',      comm: 0.13, minMonthly: 20, color: '#C9930A' },
+  { id: 'silver',  name: 'Plata',    comm: 0.14, minMonthly: 10, color: '#8A94A6' },
+  { id: 'bronze',  name: 'Bronce',   comm: 0.15, minMonthly: 0,  color: '#B4703A' },
 ];
+// Paseos completados en los últimos 30 días: del historial real (doneAt) + contador mensual.
+// TODO(backend): ventana mensual calendario real con reseteo el día 1.
+function walksThisMonth(walkerId) {
+  const since = Date.now() - 30 * 864e5;
+  const fromBooks = BOOKINGS.filter(b => b.walkerId === walkerId && b.status === 'done' && (b.doneAt || 0) >= since).length;
+  const u = USERS[walkerId];
+  const seeded = (u && u.stats && u.stats.walksMonth) || 0;
+  return Math.max(fromBooks, seeded);
+}
+function walkerTier(u) {
+  if (!u || (u.role !== 'walker' && u.role !== 'sitter')) return TIERS[3];
+  const n = walksThisMonth(u.id);
+  for (const t of TIERS) { if (n >= t.minMonthly) return t; }
+  return TIERS[3];
+}
+function nextTier(u) {
+  const n = walksThisMonth(u.id);
+  let best = null;
+  for (const t of TIERS) { if (t.minMonthly > n && (!best || t.minMonthly < best.minMonthly)) best = t; }
+  return best ? { tier: best, missing: best.minMonthly - n } : null;
+}
+function commissionOf(walkerId) { return walkerTier(USERS[walkerId]).comm; }
+// Métricas históricas del paseador (se mantienen para el panel admin).
 function walkerStats(u) {
   const s = (u && u.stats) || {};
   const total = (s.accepted || 0) + (s.rejected || 0);
@@ -1549,15 +1582,21 @@ function walkerStats(u) {
     walks: s.walksDone || 0,
   };
 }
-function walkerTier(u) {
-  if (!u || u.role !== 'walker') return TIERS[3];
-  const st = walkerStats(u), r = u.rating || 0;
-  for (const t of TIERS) {
-    if (r >= t.minRating && st.acceptRate >= t.minAccept && st.cancelRate <= t.maxCancel && st.walks >= t.minWalks) return t;
-  }
-  return TIERS[3];
+// Fase 14 — desglose "comisión justa" por paseo:
+// el dueño paga paseo + cargo por servicio; de la parte del paseador salen la comisión
+// (con IVA incluido, lo absorbe Wauuf) y la retención de impuesto 15,25% (BTE sin IVA).
+function payBreakdown(b) {
+  const comm = commissionOf(b.walkerId);
+  const walk = b.total || 0;
+  const fee = (typeof b.fee === 'number') ? b.fee : CONF.serviceFee;
+  const ownerTotal = walk + fee;
+  const wauufComm = Math.round(walk * comm);
+  const walkerGross = walk - wauufComm;
+  const retention = Math.round(walkerGross * CONF.retentionCL);
+  const tip = b.tip || 0;
+  return { walk, fee, ownerTotal, comm, tier: walkerTier(USERS[b.walkerId]).name,
+    wauufComm, walkerGross, retention, tip, walkerNet: walkerGross - retention + tip };
 }
-function commissionOf(walkerId) { return walkerTier(USERS[walkerId]).comm; }
 function tierBadge(u) {
   const t = walkerTier(u);
   return `<span class="vbadge" style="background:${t.color}1f;color:${t.color};border:2px solid ${t.color}66">◆ ${t.name}</span>`;
@@ -1570,7 +1609,28 @@ function isUnderReview(u) {
 function reviewBadge(u) {
   return isUnderReview(u) ? ' <span class="vbadge pend">En revisión</span>' : '';
 }
-// Tarifa dinámica: multiplicador según demanda por horario (estilo surge de Uber/DiDi).
+// Fase 14 — anti-fuga: el teléfono completo solo se muestra al propio usuario, al admin
+// o cuando hay una reserva activa entre ambos. En vitrina se enmascara.
+function maskPhone(p) {
+  const d = (p || '').replace(/\D/g, '');
+  if (d.length < 4) return '••••';
+  return '+' + d.slice(0, 2) + ' ' + d.slice(2, 3) + ' •••• ••••';
+}
+function phoneFor(userId) {
+  const u = USERS[userId]; if (!u || !u.phone) return '';
+  const me = currentUser && currentUser.id;
+  if (me === userId) return u.phone;
+  if (currentUser && currentUser.role === 'admin') return u.phone;
+  const active = BOOKINGS.some(b =>
+    ((b.ownerId === me && b.walkerId === userId) || (b.walkerId === me && b.ownerId === userId)) &&
+    ['toOwner', 'arrived', 'walking'].includes(b.status));
+  return active ? u.phone : maskPhone(u.phone) + ' <span class="text-tinta/40">(visible al confirmar la reserva)</span>';
+}
+// Número real solo si está autorizado; si no, '' (para botones de llamada).
+function phoneRaw(userId) {
+  const u = USERS[userId]; if (!u || !u.phone) return '';
+  return phoneFor(userId) === u.phone ? u.phone : '';
+}
 function surgeMult(when) {
   const d = when instanceof Date ? when : new Date();
   const h = d.getHours(), day = d.getDay();
@@ -2317,8 +2377,11 @@ function openTrip(mode) {
   el('trackSub').textContent = mode === 'walker' ? `Paseo ${b.code} · ${dogTxt}` : `${dogTxt} con ${w.name || 'paseador'}`;
   el('trkCode').textContent = b.code;
   el('etaPanel').classList.toggle('hidden', mode !== 'owner');
-  const tel = 'tel:' + (other.phone || '').replace(/\s/g, '');
+  const otherId = mode === 'walker' ? b.ownerId : b.walkerId;
+  const raw = phoneRaw(otherId); // fase 14: anti-fuga (solo con reserva activa)
+  const tel = raw ? 'tel:' + raw.replace(/\s/g, '') : '#';
   el('callBtn').href = tel; el('chatCall').href = tel;
+  el('callBtn').style.opacity = raw ? '' : '.4'; el('chatCall').style.opacity = raw ? '' : '.4';
   el('walkerControls').classList.toggle('hidden', mode !== 'walker');
   el('ownerTrackNote').classList.toggle('hidden', mode !== 'owner');
   el('intPanel').classList.toggle('hidden', mode !== 'owner'); // fase 11: ritmo en vivo
@@ -2606,7 +2669,7 @@ function checkout() {
   b.doneAt = Date.now();
   b.status = 'done';
   const w = USERS[b.walkerId];
-  if (w) { w.stats = w.stats || {}; w.stats.walksDone = (w.stats.walksDone || 0) + 1; }
+  if (w) { w.stats = w.stats || {}; w.stats.walksDone = (w.stats.walksDone || 0) + 1; w.stats.walksMonth = (w.stats.walksMonth || 0) + 1; } // fase 14: volumen mensual para niveles
   saveDB();
   logWalker('Paseo ' + b.code + ' terminado. Pago retenido: se libera en 24 h o cuando el dueño confirme.');
   finishWalk();
@@ -2624,14 +2687,15 @@ function finishWalk() {
   b.integrityFlag = !!(b.integrity && b.integrity.hasData && b.integrity.suspicious);
   saveDB();
   renderPayStatus();
-  const total = b.total || 5500;
-  const comm = commissionOf(b.walkerId);
-  const tierName = USERS[b.walkerId] ? walkerTier(USERS[b.walkerId]).name : '';
+  const pb = payBreakdown(b); // fase 14: desglose "comisión justa"
   el('payDesc').textContent = `Paseo ${b.dur || 60} min${b.surge > 1 ? ' · demanda ×' + String(b.surge).replace('.', ',') : ''}${b.recurring ? ' · recurrente' : ''}`;
-  el('payTotal').textContent = fmt(total);
-  el('payFeeLabel').textContent = `Comisión Wauuf (${Math.round(comm * 100)}% · nivel ${tierName})`;
-  el('payFee').textContent = fmt(total * comm);
-  el('payOut').textContent = fmt(total * (1 - comm));
+  el('payTotal').textContent = fmt(pb.walk);
+  el('payFeeSvc').textContent = fmt(pb.fee);
+  el('payOwnerTotal').textContent = fmt(pb.ownerTotal);
+  el('payFeeLabel').textContent = `Comisión Wauuf (${Math.round(pb.comm * 100)}% · nivel ${pb.tier})`;
+  el('payFee').textContent = fmt(pb.wauufComm);
+  el('payTax').textContent = fmt(pb.retention);
+  el('payOut').textContent = fmt(pb.walkerNet);
   el('sumTime').textContent = Math.max(1, Math.round((trk?.sec || 3600) / 60)) + ' min';
   el('sumDist').textContent = Math.max(trk?.dist || 0, 0.4).toFixed(1).replace('.', ',') + ' km';
   el('sumPhotos').innerHTML = (b.photos || []).map(p => p.kind === 'clip'
@@ -2888,14 +2952,12 @@ function paintTips() {
   const b = activeBooking;
   const row = el('payTipRow');
   if (b && tipVal > 0) {
-    const comm = commissionOf(b.walkerId);
-    const total = b.total || 0;
     row.classList.remove('hidden');
     el('payTip').textContent = fmt(tipVal);
-    el('payOut').textContent = fmt(total * (1 - comm) + tipVal);
+    el('payOut').textContent = fmt(payBreakdown(b).walkerNet);
   } else if (row) {
     row.classList.add('hidden');
-    if (b) el('payOut').textContent = fmt((b.total || 0) * (1 - commissionOf(b.walkerId)));
+    if (b) el('payOut').textContent = fmt(payBreakdown(b).walkerNet);
   }
 }
 function sendReview() {
@@ -3025,6 +3087,22 @@ function renderWalkerHome() {
     th.classList.remove('hidden');
     th.innerHTML = `⛔ Tienes <b>${fmt(tot)}</b> retenidos en ${held.length} paseo(s): completa tu verificación (antecedentes + SII) para recibirlos. El dinero está asegurado, no se pierde.`;
   } else th.classList.add('hidden');
+  // Fase 14 — "Wauuf te trajo": valor visible de la plataforma + progreso de nivel (anti-fuga)
+  const ep = el('earnPanel');
+  if (ep) {
+    const n = walksThisMonth(u.id), t = walkerTier(u), nx = nextTier(u);
+    const since = Date.now() - 30 * 864e5;
+    const mine = BOOKINGS.filter(b => b.walkerId === u.id && b.status === 'done' && (b.doneAt || 0) >= since);
+    // Sin historial fechado (cuentas semilla), se estima con el ticket promedio del prototipo.
+    // TODO(backend): usar el historial real de pagos del mes calendario.
+    const gross = mine.length ? mine.reduce((a, b) => a + (b.total || 0), 0) : n * 6000;
+    const net = mine.length
+      ? mine.reduce((a, b) => a + payBreakdown(b).walkerNet, 0)
+      : Math.round(n * 6000 * (1 - t.comm) * (1 - CONF.retentionCL));
+    ep.innerHTML = `💰 <b>Wauuf te trajo ${fmt(gross)} en clientes este mes</b> (${n} paseo${n === 1 ? '' : 's'}) → recibes <b class="text-teal">${fmt(net)}</b> netos.`
+      + (nx ? `<br><span class="text-xs">Sube a <b style="color:${nx.tier.color}">◆ ${nx.tier.name} (${Math.round(nx.tier.comm * 100)}% comisión)</b> con ${nx.missing} paseo${nx.missing === 1 ? '' : 's'} más este mes.</span>`
+             : `<br><span class="text-xs">Estás en el nivel máximo <b>◆ Diamante (12%)</b>. ¡A mantenerlo!</span>`);
+  }
   el('onlineToggle').classList.toggle('on', !!u.online);
   el('onlineLabel').textContent = u.online ? 'En línea' : 'Desconectado';
   el('walkerOff').classList.toggle('hidden', !!u.online);
@@ -3152,7 +3230,7 @@ function openOwnerReq(id) {
   el('opBadge').innerHTML = o.verified ? '<span class="vbadge ok">Verificado</span>' : '<span class="vbadge pend">En verificación</span>';
   el('opStars').innerHTML = starRow(o.rating || 0);
   el('opRating').textContent = o.reviews ? `${o.rating.toFixed(1)} · ${o.reviews} calificaciones` : 'Sin calificaciones';
-  el('opContact').innerHTML = [o.phone ? 'Tel: ' + o.phone : '', o.email || ''].filter(Boolean).join(' · ');
+  el('opContact').innerHTML = [o.phone ? 'Tel: ' + phoneFor(o.id) : '', o.email || ''].filter(Boolean).join(' · ');
   el('opDogs').innerHTML = dogs.length ? dogs.map(d => `
     <div class="border-[3px] border-tinta/10 rounded-2xl p-3 flex gap-3 items-center">
       ${d.photo ? `<img src="${d.photo}" class="w-14 h-14 rounded-full object-cover border-[3px] border-tinta">`
@@ -3211,7 +3289,7 @@ function acceptReq() {
   const surge = r.surge || 1;
   const total = Math.round(effRate * r.dur / 60 * surge * (owner.plus ? 0.9 : 1));
   const b = { code: genCode(), ownerId: r.ownerId, walkerId: currentUser.id, dogIds: r.dogIds.slice(),
-    dur: r.dur, total, status: 'toOwner', acceptedAt: Date.now(),
+    dur: r.dur, total, fee: CONF.serviceFee, status: 'toOwner', acceptedAt: Date.now(),
     payout: 'held', tip: 0, card: null, cancel: null, ratedBy: { owner: false, walker: false },
     recurring: r.recurring || null, surge, priceMode: r.priceMode || 'fixed',
     ownerPos: { lat: r.lat, lng: r.lng }, walkerPos: { ...me } };
@@ -3262,7 +3340,7 @@ function renderTiers() {
       <div class="flex items-center gap-3">
         ${w.photo ? `<img src="${w.photo}" class="w-10 h-10 rounded-full object-cover border-[3px] border-tinta">` : ''}
         <div><b>${w.name}</b> ${w.suspended ? '<span class="vbadge pend">Suspendido</span>' : ''} ${w.penalized ? '<span class="vbadge pend">Penalizado</span>' : ''}${reviewBadge(w)}<br>
-        <span class="text-xs text-tinta/50">★ ${(w.rating || 0).toFixed(1)} · ${st.walks} paseos · acept ${Math.round(st.acceptRate * 100)}% · canc ${Math.round(st.cancelRate * 100)}% · strikes ${w.stats.strikes || 0}</span></div>
+        <span class="text-xs text-tinta/50">★ ${(w.rating || 0).toFixed(1)} · ${walksThisMonth(w.id)} paseos este mes · acept ${Math.round(st.acceptRate * 100)}% · canc ${Math.round(st.cancelRate * 100)}% · strikes ${w.stats.strikes || 0}</span></div>
       </div>
       <div class="flex items-center gap-3">${tierBadge(w)}<span class="font-extrabold text-teal" title="Propinas recibidas (100% al paseador)">${fmt(w.stats.tipsTotal || 0)}</span></div>
     </div>`;
@@ -3548,7 +3626,7 @@ function openProfile(id, back) {
   el('pfRole').textContent = ROLE_LABEL[u.role] || u.role;
   el('pfStars').innerHTML = starRow(u.rating);
   el('pfRating').textContent = u.reviews ? `${u.rating.toFixed(1)} · ${u.reviews} calificaciones` : 'Sin calificaciones aún';
-  el('pfExtra').innerHTML = [u.extra, u.phone ? 'Tel: ' + u.phone : '', u.email || ''].filter(Boolean).join('<br>');
+  el('pfExtra').innerHTML = [u.extra, u.phone ? 'Tel: ' + phoneFor(u.id) : '', u.email || ''].filter(Boolean).join('<br>');
   el('pfBio').textContent = u.bio || '';
   const showReport = currentUser && currentUser.id !== u.id && (u.role === 'walker' || u.role === 'sitter');
   el('pfReport').classList.toggle('hidden', !showReport);
@@ -3573,18 +3651,18 @@ function renderProfileExtras(u) {
   let html = '';
   if (u.role === 'walker') {
     const t = walkerTier(u), st = walkerStats(u);
-    const idx = TIERS.indexOf(t), next = idx > 0 ? TIERS[idx - 1] : null;
+    const n = walksThisMonth(u.id), nx = nextTier(u);
     html += `<div class="chunky rounded-2xl bg-crema p-4">
       <div class="flex items-center justify-between flex-wrap gap-2">
         <div class="font-extrabold">Nivel de paseador</div>${tierBadge(u)}
       </div>
-      <div class="text-xs font-bold text-tinta/50 mt-1">Comisión actual: ${Math.round(t.comm * 100)}% · A mejor desempeño, menor comisión.</div>`;
+      <div class="text-xs font-bold text-tinta/50 mt-1">Comisión actual: ${Math.round(t.comm * 100)}% · A más paseos en la app, menor comisión.</div>`;
     if (own) {
       html += `<div class="grid grid-cols-2 gap-2 mt-3 text-xs font-bold">
-        <div>★ Rating: <b>${(u.rating || 0).toFixed(1)}</b>${next ? ` <span class="text-tinta/40">(meta ${next.minRating})</span>` : ''}</div>
-        <div>Aceptación: <b>${Math.round(st.acceptRate * 100)}%</b>${next ? ` <span class="text-tinta/40">(meta ${Math.round(next.minAccept * 100)}%)</span>` : ''}</div>
-        <div>Paseos: <b>${st.walks}</b>${next ? ` <span class="text-tinta/40">(meta ${next.minWalks})</span>` : ''}</div>
-        <div>Cancelación tardía: <b>${Math.round(st.cancelRate * 100)}%</b>${next ? ` <span class="text-tinta/40">(máx ${Math.round(next.maxCancel * 100)}%)</span>` : ''}</div>
+        <div>Paseos este mes: <b>${n}</b>${nx ? ` <span class="text-tinta/40">(te faltan ${nx.missing} para ${nx.tier.name} ${Math.round(nx.tier.comm * 100)}%)</span>` : ' <span class="text-tinta/40">(nivel máximo)</span>'}</div>
+        <div>★ Rating: <b>${(u.rating || 0).toFixed(1)}</b></div>
+        <div>Aceptación: <b>${Math.round(st.acceptRate * 100)}%</b></div>
+        <div>Paseos totales: <b>${st.walks}</b></div>
       </div>`;
       if ((u.stats.strikes || 0) > 0) html += `<div class="mt-2 text-xs font-extrabold text-red-600">Tienes ${u.stats.strikes} strike(s) por cancelación tardía. Con 3 pierdes visibilidad en búsquedas.</div>`;
       if (u.penalized) html += `<div class="mt-2 text-xs font-extrabold text-red-600">Cuenta penalizada: apareces al final en las búsquedas.</div>`;
@@ -3854,7 +3932,8 @@ function openChat() {
   const name = other ? other.name : 'Chat';
   el('chatTitle').textContent = name;
   el('chatSub').textContent = b ? 'Paseo ' + b.code + (b.status === 'toOwner' && trackMarker ? ' · ' + distToOwnerTxt() : '') : '';
-  el('chatCall').href = 'tel:' + ((other && other.phone) || '').replace(/\s/g, '');
+  el('chatCall').href = (other && phoneRaw(other.id)) ? 'tel:' + phoneRaw(other.id).replace(/\s/g, '') : '#'; // fase 14: anti-fuga
+  el('chatCall').style.opacity = (other && phoneRaw(other.id)) ? '' : '.4';
   if (!chatMsgs.length && b) {
     const o = USERS[b.ownerId] || {};
     const dogs = (o.dogs || []).filter(d => b.dogIds.includes(d.id)).map(d => d.name).join(', ');
@@ -3997,7 +4076,7 @@ const LEGAL = {
   terms: `<h3 class="font-display font-semibold text-xl">Términos y condiciones (borrador)</h3>
   <p><b>1. Qué es Wauuf.</b> Wauuf es una plataforma digital que intermedia servicios de paseo y cuidado de mascotas entre dueños y prestadores independientes. Wauuf no es empleador de los paseadores ni pet sitters: son prestadores independientes que fijan sus tarifas, horarios y zona de trabajo sin exclusividad.</p>
   <p><b>2. Verificación.</b> Los prestadores pasan por verificación de identidad (RUT + documento), certificado de antecedentes y formalización tributaria. El nivel "completo" es requisito para recibir pagos.</p>
-  <p><b>3. Pagos y escrow.</b> El monto del servicio se retiene al contratar y se libera al prestador al terminar el paseo, con un periodo de 24 h para reportar problemas. Wauuf cobra una comisión de intermediación (IVA incluido) informada antes del pago.</p>
+  <p><b>3. Pagos y escrow.</b> El monto del servicio se retiene al contratar y se libera al prestador al terminar el paseo, con un periodo de 24 h para reportar problemas. Wauuf cobra una comisión de intermediación del 15% (IVA incluido; puede bajar por nivel de lealtad del prestador) más un cargo por servicio, ambos informados antes del pago. La boleta del prestador no incluye IVA: solo se retiene el impuesto a la renta correspondiente.</p>
   <p><b>4. Responsabilidad.</b> El prestador responde por el cuidado del animal durante el servicio y se compromete a la tenencia responsable (Ley 21.020). Wauuf provee los mecanismos de verificación, pago protegido y resolución de disputas.</p>
   <p><b>5. Conducta.</b> Está prohibido el acoso, el contacto fuera de la plataforma para eludir el pago, y cualquier maltrato animal. Las infracciones pueden llevar a suspensión.</p>
   <p><b>6. Limitación de responsabilidad.</b> Wauuf actúa exclusivamente como intermediario tecnológico entre dueños y prestadores independientes. <b>Wauuf no se hace responsable por pérdidas, robos, accidentes, lesiones, enfermedades o fallecimientos</b> que afecten a los animales o a las personas antes, durante o después del servicio. El cuidado, la custodia y la seguridad del animal durante el paseo u hospedaje son responsabilidad exclusiva del prestador contratado. Se recomienda a los prestadores contar con seguros propios y a los dueños entregar información completa y veraz sobre la salud, conducta y necesidades de su mascota.</p>`,
