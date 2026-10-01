@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Wauuf | Paseadores de Perros Verificados en Chile</title>
 <meta name="description" content="Wauuf conecta dueños con paseadores de perros verificados: seguimiento GPS en vivo, pago seguro y rating. Paseos desde $5.000 la hora en Santiago, Chile.">
-<meta name="keywords" content="paseador de perros, paseo de perros chile, paseadores verificados, app paseo perros, pet sitter chile, cuidado de mascotas santiago">
 <meta name="author" content="Wauuf">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <meta name="theme-color" content="#FF7A1A">
@@ -32,6 +31,13 @@
 "hasOfferCatalog":{"@type":"OfferCatalog","name":"Servicios","itemListElement":[
 {"@type":"Offer","itemOffered":{"@type":"Service","name":"Paseo de perros por hora"}},
 {"@type":"Offer","itemOffered":{"@type":"Service","name":"Pet sitting y hospedaje"}}]}}]}
+</script>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
+{"@type":"Question","name":"¿Cómo sé que el paseador es confiable?","acceptedAnswer":{"@type":"Answer","text":"Todos pasan por verificación de identidad y antecedentes. Además ves su rating, reseñas y experiencia antes de reservar."}},
+{"@type":"Question","name":"¿Qué pasa si llueve o el paseador cancela?","acceptedAnswer":{"@type":"Answer","text":"Te avisamos al tiro y te devolvemos el 100% o te reasignamos otro paseador verificado cerca tuyo."}},
+{"@type":"Question","name":"¿Cómo funciona el pago?","acceptedAnswer":{"@type":"Answer","text":"Pagas en la app al reservar. La plata queda retenida y se libera al paseador solo cuando el paseo termina con check-out."}},
+{"@type":"Question","name":"¿Mi dirección está segura?","acceptedAnswer":{"@type":"Answer","text":"En el mapa solo se muestra tu zona aproximada. Tu dirección exacta se revela únicamente al paseador confirmado."}}]}
 </script>
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -301,10 +307,7 @@ tailwind.config = { theme: { extend: {
         <a href="/app#legal-cancel" class="btn-chunky inline-block mt-4 bg-tinta text-white text-sm font-extrabold px-5 py-2 rounded-xl">Leer política</a>
       </div>
     </div>
-    <div class="reveal chunky rounded-3xl bg-amber-100 p-6 mt-8 max-w-3xl mx-auto">
-      <h3 class="font-display font-semibold text-xl flex items-center gap-2"><span class="text-red-500" data-ic="alert" data-icc="w-7 h-7"></span> Responsabilidad</h3>
-      <p class="mt-2 font-semibold text-tinta/70 text-sm">Wauuf es una plataforma de intermediación entre dueños y prestadores independientes. <b>Wauuf no se hace responsable por pérdidas, robos o accidentes</b> que involucren a los animales o a las personas durante el servicio: el cuidado y la custodia son responsabilidad exclusiva del prestador contratado.</p>
-    </div>
+    <p class="reveal text-center mt-8 text-xs font-semibold text-tinta/40 max-w-2xl mx-auto">Wauuf conecta dueños con prestadores independientes. Revisa los <a href="/app#legal-terms" class="underline">términos y condiciones</a> para conocer los alcances del servicio.</p>
     <p class="text-center mt-6 text-sm font-bold text-tinta/50 reveal">Documentos en revisión legal. Serán validados por abogado antes del lanzamiento.</p>
   </div>
 </section>
