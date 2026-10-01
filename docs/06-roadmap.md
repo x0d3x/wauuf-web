@@ -52,7 +52,7 @@ el paseo). Ningún método es infalible solo: la defensa es en capas (GPS + paso
 1. Editar `index.html` / `app.html` / `src/index.js` sobre la copia del workspace.
 2. Extraer el JS y validar sintaxis: `node --check` (ver comandos usados en fase 5).
 3. Correr/actualizar el **harness de aserciones** en Python sobre los archivos (landing, registro, paneles, seed: conteos por rol, `fromId` válidos, sin IDs antiguos).
-4. Si cambia el seed o el esquema → subir `DB_KEY` (`wauuf_db_v2` → `v3`…).
+4. Si cambia el seed o el esquema → subir `DB_KEY` (`wauuf_db_v3` → `v4`…).
 5. Si se agrega un asset local → importarlo en `src/index.js`, servirlo por ruta, mantenerlo liviano.
 6. Actualizar `README.md` y `docs/04-historial-fases.md` + `05-estado-actual.md`.
 7. Reconstruir el ZIP: `zip -qr ../your_files/wauuf/wauuf-web.zip . -x "*.DS_Store"` desde `wauuf-web/`.

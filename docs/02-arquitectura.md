@@ -59,7 +59,7 @@ Funciones clave por área (nombres reales en el código):
 
 ## Estado y persistencia (sin backend)
 
-- Todo vive en `localStorage` bajo **`DB_KEY = 'wauuf_db_v2'`**.
+- Todo vive en `localStorage` bajo **`DB_KEY = 'wauuf_db_v3'`**.
 - `seedDB()` genera los 34 perfiles demo + la cuenta admin + comentarios + paseos + reportes + solicitudes + alertas la primera vez (o tras "Restablecer datos" en el admin). `ensureAdmin()` recrea la cuenta admin en DBs guardadas de versiones anteriores.
 - `saveDB()` / `loadDB()` serializan `USERS, COMMENTS, BOOKINGS, REPORTS, REQUESTS, ALERTS, MEETGREETS`.
 - **Consecuencia:** un solo dispositivo/navegador a la vez; sin multiusuario real; GPS, pagos, chat, llamadas y notificaciones están **simulados**.

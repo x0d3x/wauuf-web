@@ -27,7 +27,7 @@ lista para publicar con Wrangler en Cloudflare.
     **"Soy paseador"** (`/app?rol=paseador`) y
     **"Regístrate como Pet sitter"** (`/app?rol=petsitter`)
     llevan directo al formulario de registro con ese rol preseleccionado.
-  - Los datos **persisten en el navegador** (localStorage, clave `wauuf_db_v2`):
+  - Los datos **persisten en el navegador** (localStorage, clave `wauuf_db_v3`):
     sobreviven recargas. Desde el panel admin se pueden restablecer al estado inicial.
   - **Perfil de usuario:** foto, insignia Verificado / En verificación, gráfico de
     estrellas + distribución, datos de contacto (teléfono, correo) y comentarios de otras personas.

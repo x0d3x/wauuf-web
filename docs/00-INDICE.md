@@ -13,7 +13,7 @@ sin backend real: persiste en `localStorage` del navegador. Se despliega como Cl
 
 - **Stack:** HTML + Tailwind (CDN) + Leaflet (mapas). Sin framework, sin build. Dos archivos: `index.html` (landing) y `app.html` (la app, ~190 KB).
 - **Roles:** `owner` (dueño), `walker` (paseador), `sitter` (pet sitter), `admin` (entra por el login principal y va directo al panel).
-- **Datos demo:** 34 perfiles entrelazados (12/14/8), contraseña `wauuf123`. Clave de storage: `wauuf_db_v2`.
+- **Datos demo:** 34 perfiles entrelazados (12/14/8), accesos demo `1`/`1` (dueña), `2`/`1` (paseador), `3`/`1` (sitter). Clave de storage: `wauuf_db_v3`.
 - **Admin:** cuenta `admin` / `admin` que ingresa por el **login principal** y va directo al panel (la ruta `/admin` es solo un alias de la app; el login admin separado se eliminó el 2026-09-30). Contraseña hardcodeada — reemplazar antes de producción real.
 
 ## Qué leer según tu tarea

@@ -16,7 +16,7 @@
 ## Convenciones técnicas
 - **Contraseña demos:** `wauuf123` para las 34 cuentas del seed.
 - **Admin:** cuenta `admin` / `admin` desde el login principal (rol `admin` → panel directo); `/admin` es solo un alias de la app. Clave hardcodeada → reemplazar antes de producción.
-- **`DB_KEY`:** versión de los datos en `localStorage` (`wauuf_db_v2`). **Subirla** cuando cambie el seed o el esquema.
+- **`DB_KEY`:** versión de los datos en `localStorage` (`wauuf_db_v3`). **Subirla** cuando cambie el seed o el esquema.
 - **IDs del seed:** `u_o_*` (dueños), `u_w_*` (paseadores), `u_s_*` (sitters), descriptivos en minúsculas.
 - **Comentarios:** todo `fromId` debe existir en `USERS`; el nombre del autor es clicable a su perfil.
 - **Chilenismos del dominio:** RUT obligatorio para paseadores/sitters, moneda CLP con formato `$12.345`, comunas de Santiago, feriados chilenos (para pricing futuro).
